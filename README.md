@@ -114,12 +114,15 @@ runner/
 
 ## Cloudflare 部署（run.atgavin.com）
 
-项目使用 Cloudflare Workers Static Assets 托管 `dist/`，并绑定自定义域名 `run.atgavin.com`：
+项目使用 Cloudflare 官方 CLI `cf` 构建与部署（Cloudflare Vite 插件 + Workers Static Assets），绑定自定义域名 `run.atgavin.com`：
 
 ```bash
-npm run deploy   # 构建 + wrangler deploy
+npm run dev      # cf dev，本地开发
+npm run build    # tsc -b && cf build，产物写入 .cloudflare/output/v1/
+npm run deploy   # 构建 + cf deploy --prebuilt
 ```
 
-- 配置文件：`wrangler.jsonc`（`assets.directory = ./dist`，`routes` 绑定 `run.atgavin.com`）
-- GitHub Actions 同步数据后会自动执行 `wrangler deploy`，需要仓库 Secrets：`CLOUDFLARE_API_TOKEN`（Workers Scripts Write + Workers Routes Write）、`CLOUDFLARE_ACCOUNT_ID`
+- 配置文件：`cloudflare.config.ts`（Worker 名 `runner-log`、SPA 静态资源、自定义域名 `run.atgavin.com`、observability）
+- Vite 插件：`vite.config.ts` 中的 `cloudflare()`（来自 `@cloudflare/vite-plugin`）
+- GitHub Actions 在同步 Garmin 数据并构建后自动执行 `cf deploy --prebuilt`，需要仓库 Secrets：`CLOUDFLARE_API_TOKEN`（Workers Scripts Write + Workers Routes Write）、`CLOUDFLARE_ACCOUNT_ID`
 - 线上地址：https://run.atgavin.com/
