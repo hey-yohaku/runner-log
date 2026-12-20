@@ -415,10 +415,10 @@ async function main() {
       existing = []
     }
   }
-  const hadMock = existing.some((a) => String(a.id).startsWith('mock-'))
-  const byId = new Map(
-    existing.filter((a) => !String(a.id).startsWith('mock-')).map((a) => [a.id, a]),
-  )
+  // 只保留来自 Garmin 的活动；示例 mock 数据（act-* / mock-*）在首次真实同步时移除
+  const isGarmin = (a) => String(a.id).startsWith('garmin-')
+  const hadMock = existing.some((a) => !isGarmin(a))
+  const byId = new Map(existing.filter(isGarmin).map((a) => [a.id, a]))
 
   let skipped = 0
   const toSync = []
