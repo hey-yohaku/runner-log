@@ -113,13 +113,27 @@ function readKeyFile(file) {
 
 /* ---------------- HTTP ---------------- */
 async function obtainToken(apiKey) {
-  const res = await fetch(`${BASE_URL}${TOKEN_PATH}`, {
-    method: 'POST',
-    headers: { Accept: '*/*', Authorization: `ApiKey ${apiKey}` },
-  })
-  const text = await res.text()
-  if (!res.ok) {
-    throw new Error(`获取 access token 失败 (HTTP ${res.status})：${text.slice(0, 200) || res.statusText}`)
+  let res = null
+  let text = ''
+  for (let attempt = 0; attempt < 4; attempt++) {
+    res = await fetch(`${BASE_URL}${TOKEN_PATH}`, {
+      method: 'POST',
+      headers: { Accept: '*/*', Authorization: `ApiKey ${apiKey}` },
+    })
+    text = await res.text()
+    if (res.ok) break
+    if (res.status === 429 || res.status >= 500) {
+      const waitMs = 2000 * 2 ** attempt
+      console.warn(`  ! 获取 token 失败 (HTTP ${res.status})，${Math.round(waitMs / 1000)}s 后重试…`)
+      await sleep(waitMs)
+      continue
+    }
+    break
+  }
+  if (!res || !res.ok) {
+    throw new Error(
+      `获取 access token 失败 (HTTP ${res?.status ?? 0})：${text.slice(0, 200) || res?.statusText || ''}`,
+    )
   }
   const trimmed = text.trim()
   if (!trimmed) throw new Error('获取 access token 失败：响应为空')
