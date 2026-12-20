@@ -78,7 +78,7 @@ export default function App() {
           <ActivityTableCard activities={filtered} onSelect={setSelected} />
         </div>
 
-        <footer className="mt-8 flex flex-col items-center justify-between gap-2 border-t border-line pb-4 pt-5 text-[11px] tracking-wider text-muted sm:flex-row">
+        <footer className="mt-8 flex items-center justify-between gap-2 border-t border-line pb-4 pt-5 text-[11px] tracking-wider text-muted">
           <span>BUILT BY GAVIN</span>
           <span>KEEP RUNNING</span>
         </footer>
