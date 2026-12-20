@@ -2,7 +2,10 @@
  * Garmin 数据解析公共工具：供 import-garmin.mjs 与 sync-garmin-api.mjs 复用。
  */
 import path from 'node:path'
-import FitParser from 'fit-file-parser'
+import FitParserModule from 'fit-file-parser'
+
+// 兼容 CJS / ESM 互操作：不同 Node 版本下 default 可能是构造函数或其包装对象
+const FitParser = FitParserModule?.default ?? FitParserModule?.FitParser ?? FitParserModule
 
 /* ---------------- helpers ---------------- */
 export function haversine(a, b) {
