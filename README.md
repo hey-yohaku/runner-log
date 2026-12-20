@@ -110,3 +110,16 @@ runner/
 
 - **强调色 / 主题变量**：`src/index.css` 顶部 `:root` 与 `.dark` 中的 CSS 变量
 - **站点标题 / 昵称**：`index.html` 与 `src/components/layout/Header.tsx`
+
+
+## Cloudflare 部署（run.atgavin.com）
+
+项目使用 Cloudflare Workers Static Assets 托管 `dist/`，并绑定自定义域名 `run.atgavin.com`：
+
+```bash
+npm run deploy   # 构建 + wrangler deploy
+```
+
+- 配置文件：`wrangler.jsonc`（`assets.directory = ./dist`，`routes` 绑定 `run.atgavin.com`）
+- GitHub Actions 同步数据后会自动执行 `wrangler deploy`，需要仓库 Secrets：`CLOUDFLARE_API_TOKEN`（Workers Scripts Write + Workers Routes Write）、`CLOUDFLARE_ACCOUNT_ID`
+- 线上地址：https://run.atgavin.com/
