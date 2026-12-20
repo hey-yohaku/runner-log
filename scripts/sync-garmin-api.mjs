@@ -115,7 +115,7 @@ function readKeyFile(file) {
 async function obtainToken(apiKey) {
   let res = null
   let text = ''
-  for (let attempt = 0; attempt < 4; attempt++) {
+  for (let attempt = 0; attempt < 5; attempt++) {
     res = await fetch(`${BASE_URL}${TOKEN_PATH}`, {
       method: 'POST',
       headers: { Accept: '*/*', Authorization: `ApiKey ${apiKey}` },
@@ -123,7 +123,7 @@ async function obtainToken(apiKey) {
     text = await res.text()
     if (res.ok) break
     if (res.status === 429 || res.status >= 500) {
-      const waitMs = 2000 * 2 ** attempt
+      const waitMs = 3000 * 2 ** attempt
       console.warn(`  ! 获取 token 失败 (HTTP ${res.status})，${Math.round(waitMs / 1000)}s 后重试…`)
       await sleep(waitMs)
       continue
@@ -157,7 +157,7 @@ async function apiRequest(token, apiPath, { accept = 'application/json', binary 
     }
   }
   let lastErr = null
-  for (let attempt = 0; attempt < 4; attempt++) {
+  for (let attempt = 0; attempt < 5; attempt++) {
     const res = await fetch(url, {
       headers: { Accept: accept, Authorization: `Bearer ${token}` },
     })
