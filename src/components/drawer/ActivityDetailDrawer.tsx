@@ -1,0 +1,220 @@
+import { useEffect, useMemo } from 'react'
+import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
+import { X, Flame, Gauge, Heart, Mountain, Route, Timer, Footprints, Calendar } from 'lucide-react'
+import type { Activity } from '../../types/activity'
+import type { Theme } from '../../hooks/useTheme'
+import SingleRouteMap from '../common/SingleRouteMap'
+import { TYPE_META, fmtDate, fmtDuration, fmtKm, fmtPace, fmtTime, weekdayCN } from '../../utils/format'
+
+interface Props {
+  activity: Activity | null
+  theme: Theme
+  onClose: () => void
+}
+
+export default function ActivityDetailDrawer({ activity, theme, onClose }: Props) {
+  useEffect(() => {
+    if (!activity) return
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose()
+    }
+    document.addEventListener('keydown', onKey)
+    const prev = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    return () => {
+      document.removeEventListener('keydown', onKey)
+      document.body.style.overflow = prev
+    }
+  }, [activity, onClose])
+
+  const splits = useMemo(() => activity?.splits ?? [], [activity])
+  const fastest = useMemo(() => (splits.length ? Math.min(...splits.map((s) => s.paceSec)) : 0), [splits])
+  const slowest = useMemo(() => (splits.length ? Math.max(...splits.map((s) => s.paceSec)) : 0), [splits])
+  const profile = useMemo(
+    () => splits.map((s) => ({ km: `${s.km}K`, hr: s.hr, elev: s.elevM })),
+    [splits],
+  )
+
+  if (!activity) return null
+  const meta = TYPE_META[activity.type] ?? TYPE_META.easy
+
+  const stats = [
+    { icon: Route, label: '距离', value: fmtKm(activity.distanceKm, 2), unit: 'km' },
+    { icon: Timer, label: '用时', value: fmtDuration(activity.durationSec), unit: '' },
+    { icon: Gauge, label: '平均配速', value: fmtPace(activity.paceSecPerKm), unit: '/km' },
+    { icon: Heart, label: '心率', value: activity.avgHr ? `${activity.avgHr}` : '--', unit: activity.maxHr ? `max ${activity.maxHr}` : 'bpm' },
+    { icon: Footprints, label: '平均步频', value: activity.avgCadence ? `${activity.avgCadence}` : '--', unit: 'spm' },
+    { icon: Mountain, label: '累计爬升', value: `${activity.elevationGainM}`, unit: 'm' },
+    { icon: Flame, label: '消耗', value: `${activity.calories}`, unit: 'kcal' },
+    { icon: Calendar, label: '出发时间', value: fmtTime(activity.date), unit: weekdayCN(activity.date) },
+  ]
+
+  return (
+    <div className="fixed inset-0 z-50 flex justify-end">
+      <div className="absolute inset-0 bg-black/45 backdrop-blur-[2px]" onClick={onClose} />
+      <aside className="animate-slide-in relative flex h-full w-full flex-col border-l border-line bg-card shadow-2xl sm:max-w-[580px]">
+        {/* header */}
+        <div className="flex items-start justify-between gap-3 border-b border-line px-5 py-4">
+          <div className="min-w-0">
+            <div className="flex items-center gap-2 text-[11px] text-muted">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-subtle px-2 py-0.5 font-semibold" style={{ color: meta.color }}>
+                <span className="h-1.5 w-1.5 rounded-full" style={{ background: meta.color }} />
+                {meta.label}
+              </span>
+              <span className="num">
+                {fmtDate(activity.date)} · {weekdayCN(activity.date)} {fmtTime(activity.date)}
+              </span>
+            </div>
+            <h2 className="mt-2 truncate text-lg font-bold tracking-tight">{activity.name}</h2>
+            <div className="mt-0.5 text-[11px] text-muted">
+              {activity.city} · {activity.location}
+            </div>
+          </div>
+          <button
+            onClick={onClose}
+            aria-label="关闭"
+            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-line text-muted transition-colors hover:text-fg"
+          >
+            <X size={16} />
+          </button>
+        </div>
+
+        <div className="flex-1 overflow-y-auto px-5 py-5">
+          {/* key distance */}
+          <div className="flex items-baseline gap-2">
+            <span className="num text-5xl font-bold leading-none">{fmtKm(activity.distanceKm, 2)}</span>
+            <span className="text-base font-semibold text-muted">KM</span>
+          </div>
+
+          {/* stats grid */}
+          <div className="mt-4 grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-line bg-line sm:grid-cols-4">
+            {stats.map((s) => (
+              <div key={s.label} className="bg-card px-3 py-2.5">
+                <div className="flex items-center gap-1 text-[10px] text-muted">
+                  <s.icon size={11} /> {s.label}
+                </div>
+                <div className="num mt-1.5 text-sm font-bold leading-none">
+                  {s.value}
+                  {s.unit && <span className="ml-1 text-[10px] font-medium text-muted">{s.unit}</span>}
+                </div>
+              </div>
+            ))}
+          </div>
+
+          {/* map */}
+          <div className="mt-5">
+            <h3 className="card-label mb-2">GPS 轨迹</h3>
+            <SingleRouteMap key={activity.id} route={activity.route} theme={theme} />
+          </div>
+
+          {/* splits */}
+          <div className="mt-5">
+            <div className="mb-2 flex items-center justify-between">
+              <h3 className="card-label">每公里分段配速</h3>
+              {splits.length > 0 && (
+                <span className="num text-[10px] text-muted">
+                  最快 {fmtPace(fastest)} · 最慢 {fmtPace(slowest)}
+                </span>
+              )}
+            </div>
+            {splits.length === 0 ? (
+              <div className="rounded-xl border border-line bg-subtle px-4 py-6 text-center text-xs text-muted">
+                该记录暂无分段数据
+              </div>
+            ) : (
+              <div className="space-y-1.5">
+                {splits.map((s, i) => {
+                  const isFastest = s.paceSec === fastest
+                  const width = fastest > 0 ? Math.max(35, Math.min(100, (fastest / s.paceSec) * 100)) : 50
+                  return (
+                    <div key={i} className="flex items-center gap-2.5">
+                      <span className="num w-9 shrink-0 text-right text-[11px] font-semibold text-muted">{s.km}K</span>
+                      <div className="h-5 flex-1 overflow-hidden rounded-md bg-subtle">
+                        <div
+                          className={`flex h-full items-center justify-end rounded-md pr-1.5 transition-all duration-500 ${
+                            isFastest ? 'bg-accent' : 'bg-accent/35'
+                          }`}
+                          style={{ width: `${width}%` }}
+                        >
+                          <span className={`num text-[10px] font-bold ${isFastest ? 'text-white' : 'text-fg'}`}>
+                            {fmtPace(s.paceSec)}
+                          </span>
+                        </div>
+                      </div>
+                      <span className="num w-10 shrink-0 text-right text-[10px] text-muted">{s.hr || '--'} bpm</span>
+                    </div>
+                  )
+                })}
+              </div>
+            )}
+          </div>
+
+          {/* hr & elevation */}
+          {profile.length > 0 && (
+            <div className="mt-5">
+              <div className="mb-2 flex items-center justify-between">
+                <h3 className="card-label">心率 &amp; 海拔剖面</h3>
+                <div className="flex items-center gap-3 text-[10px] text-muted">
+                  <span className="flex items-center gap-1">
+                    <span className="h-0.5 w-3 rounded bg-accent" /> 心率
+                  </span>
+                  <span className="flex items-center gap-1">
+                    <span className="h-0.5 w-3 rounded bg-fg/40" /> 海拔
+                  </span>
+                </div>
+              </div>
+              <div className="h-[170px] w-full rounded-xl border border-line p-2">
+                <ResponsiveContainer width="100%" height="100%">
+                  <AreaChart data={profile} margin={{ top: 6, right: 0, left: -18, bottom: 0 }}>
+                    <defs>
+                      <linearGradient id="hrFill" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0%" stopColor="var(--accent)" stopOpacity={0.3} />
+                        <stop offset="100%" stopColor="var(--accent)" stopOpacity={0} />
+                      </linearGradient>
+                    </defs>
+                    <CartesianGrid vertical={false} stroke="var(--border)" strokeDasharray="3 3" />
+                    <XAxis
+                      dataKey="km"
+                      axisLine={false}
+                      tickLine={false}
+                      tick={{ fill: 'var(--text-muted)', fontSize: 9, fontFamily: 'DINish' }}
+                      interval="preserveStartEnd"
+                    />
+                    <YAxis
+                      yAxisId="hr"
+                      domain={['dataMin - 8', 'dataMax + 8']}
+                      axisLine={false}
+                      tickLine={false}
+                      tick={{ fill: 'var(--text-muted)', fontSize: 9, fontFamily: 'DINish' }}
+                      width={40}
+                    />
+                    <YAxis yAxisId="elev" orientation="right" hide domain={[0, 'dataMax + 5']} />
+                    <Tooltip
+                      contentStyle={{
+                        background: 'var(--bg-card)',
+                        border: '1px solid var(--border)',
+                        borderRadius: 8,
+                        fontSize: 11,
+                        fontFamily: 'DINish',
+                      }}
+                      labelStyle={{ color: 'var(--text-muted)' }}
+                    />
+                    <Area yAxisId="elev" isAnimationActive={false} type="monotone" dataKey="elev" stroke="var(--text-muted)" strokeWidth={1.2} fill="var(--bg-subtle)" fillOpacity={0.6} />
+                    <Area yAxisId="hr" isAnimationActive={false} type="monotone" dataKey="hr" stroke="var(--accent)" strokeWidth={2} fill="url(#hrFill)" />
+                  </AreaChart>
+                </ResponsiveContainer>
+              </div>
+            </div>
+          )}
+
+          {activity.note && (
+            <div className="mt-5 rounded-xl border border-line bg-subtle/60 px-4 py-3 text-xs leading-relaxed text-muted">
+              <span className="mr-1.5 font-semibold text-fg">备注</span>
+              {activity.note}
+            </div>
+          )}
+        </div>
+      </aside>
+    </div>
+  )
+}

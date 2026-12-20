@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="基于 Garmin Connect 数据生成的个人跑步数据年鉴：累计跑量、年度热力图、路线地图、个人纪录、配速心率趋势与完整跑步日志。" />
+    <meta property="og:title" content="Runner · 跑步数据年鉴" />
+    <meta property="og:description" content="基于 Garmin Connect 数据生成的个人跑步数据年鉴：累计跑量、年度热力图、路线地图、个人纪录、配速心率趋势与完整跑步日志。" />
+    <meta property="og:type" content="website" />
+    <title>Runner · 跑步数据年鉴</title>
+    <script>
+      ;(function () {
+        try {
+          var saved = localStorage.getItem('runner-theme')
+          var prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches
+          var dark = saved ? saved === 'dark' : prefersDark
+          document.documentElement.classList.toggle('dark', dark)
+        } catch (e) {}
+      })()
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

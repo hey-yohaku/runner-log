@@ -1,0 +1,93 @@
+import { useState } from 'react'
+import { TrendingUp } from 'lucide-react'
+import type { TrendPoint, YearFilter, YearSummary } from '../../types/activity'
+import { fmtDurationCN, fmtInt, fmtKm, fmtPace } from '../../utils/format'
+
+interface Props {
+  summary: YearSummary
+  prevSummary: YearSummary | null
+  year: YearFilter
+  weekly: TrendPoint[]
+}
+
+export default function HeroMetricsCard({ summary, prevSummary, year, weekly }: Props) {
+  const [hoverIdx, setHoverIdx] = useState<number | null>(null)
+  const maxWeekly = Math.max(...weekly.map((x) => x.km), 1)
+  const delta = prevSummary && prevSummary.count >= 20 && prevSummary.totalKm > 0 ? ((summary.totalKm - prevSummary.totalKm) / prevSummary.totalKm) * 100 : null
+
+  const subs = [
+    { label: '总次数', value: fmtInt(summary.count), unit: '次' },
+    { label: '平均配速', value: fmtPace(summary.avgPaceSec), unit: '/km' },
+    { label: '总时长', value: fmtDurationCN(summary.durationSec), unit: '' },
+    { label: '累计爬升', value: fmtInt(summary.elevationGainM), unit: 'm' },
+  ]
+
+  return (
+    <section className="card col-span-12 flex flex-col justify-between p-5 lg:col-span-5 lg:p-6">
+      <div className="flex items-start justify-between">
+        <div>
+          <div className="card-label">{year === 'all' ? '生涯累计跑量' : `${year} 年度跑量`}</div>
+          <div className="mt-3 flex items-baseline gap-2">
+            <span className="num text-[52px] font-bold leading-none tracking-tight md:text-[64px]">{fmtKm(summary.totalKm)}</span>
+            <span className="text-lg font-semibold text-muted">KM</span>
+          </div>
+        </div>
+        {delta !== null && (
+          <span
+            className={`num inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-semibold ${
+              delta >= 0 ? 'bg-accent-soft text-accent' : 'bg-subtle text-muted'
+            }`}
+          >
+            <TrendingUp size={12} />
+            {delta >= 0 ? '+' : ''}
+            {delta.toFixed(1)}%
+          </span>
+        )}
+      </div>
+
+      <div className="mt-5">
+        <div className="mb-2 flex items-center justify-between text-[11px]">
+          <span className="font-medium text-muted">近 8 周周跑量</span>
+          <span className="num text-muted">{fmtKm(weekly.reduce((s, w) => s + w.km, 0))} km</span>
+        </div>
+        <div className="flex h-12 items-end gap-1.5">
+          {weekly.map((w, i) => {
+            const h = Math.max(6, (w.km / maxWeekly) * 100)
+            const active = hoverIdx === i || (hoverIdx === null && i === weekly.length - 1)
+            return (
+              <div
+                key={i}
+                className="relative flex h-full flex-1 items-end"
+                onMouseEnter={() => setHoverIdx(i)}
+                onMouseLeave={() => setHoverIdx(null)}
+              >
+                <div
+                  className={`w-full rounded-[3px] transition-colors ${active ? 'bg-accent' : 'bg-[var(--heat-3)]'}`}
+                  style={{ height: `${h}%` }}
+                />
+                {hoverIdx === i && (
+                  <div className="pointer-events-none absolute bottom-full left-1/2 z-30 mb-1.5 -translate-x-1/2 whitespace-nowrap rounded-lg border border-line bg-card px-2 py-1 text-[10px] leading-tight shadow-lg">
+                    <div className="text-muted">{w.label}</div>
+                    <div className="num mt-0.5 font-semibold text-fg">{w.km} km</div>
+                  </div>
+                )}
+              </div>
+            )
+          })}
+        </div>
+      </div>
+
+      <div className="mt-6 grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-line bg-line sm:grid-cols-4">
+        {subs.map((s) => (
+          <div key={s.label} className="bg-card px-3 py-3">
+            <div className="text-[10px] font-medium tracking-wider text-muted">{s.label}</div>
+            <div className="num mt-1.5 text-[15px] font-bold leading-none">
+              {s.value}
+              {s.unit && <span className="ml-0.5 text-[10px] font-medium text-muted">{s.unit}</span>}
+            </div>
+          </div>
+        ))}
+      </div>
+    </section>
+  )
+}
