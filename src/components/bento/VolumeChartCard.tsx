@@ -18,7 +18,7 @@ function ChartTooltip({ active, payload }: { active?: boolean; payload?: { paylo
       <div className="num mt-1 text-fg">
         {fmtKm(p.km)} km · {p.count} 次
       </div>
-      {p.paceSec && <div className="num mt-0.5 text-muted">均配 {fmtPace(p.paceSec)}/km</div>}
+      {(p.paceSec ?? 0) > 0 && <div className="num mt-0.5 text-muted">均配 {fmtPace(p.paceSec)}/km</div>}
     </div>
   )
 }

@@ -36,7 +36,7 @@ export default function PersonalRecordsCard({ prs, longestStreak, onSelect, allA
             <div className="min-w-0">
               <div className="text-xs font-semibold text-fg group-hover:text-accent-text">{pr.label}</div>
               <div className="num mt-0.5 text-[11px] text-muted">
-                {fmtDate(pr.date)} · {fmtPace(pr.paceSec)}/km
+                {fmtDate(pr.date)} · {pr.paceSec > 0 ? `${fmtPace(pr.paceSec)}/km` : '--'}
               </div>
             </div>
             <div className="num shrink-0 text-sm font-bold">

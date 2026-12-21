@@ -36,7 +36,7 @@ export default function HeroMetricsCard({ summary, prevSummary, year, weekly }: 
 
   const subs = [
     { label: '总次数', value: fmtInt(summary.count), unit: '次' },
-    { label: '平均配速', value: fmtPace(summary.avgPaceSec), unit: '/km' },
+    { label: '平均配速', value: fmtPace(summary.avgPaceSec), unit: summary.avgPaceSec > 0 ? '/km' : '' },
     { label: '总时长', value: fmtDurationCN(summary.durationSec), unit: '' },
     { label: '累计爬升', value: fmtInt(summary.elevationGainM), unit: 'm' },
   ]

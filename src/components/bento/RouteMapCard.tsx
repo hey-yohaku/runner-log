@@ -91,7 +91,10 @@ export default function RouteMapCard({ activities, theme }: Props) {
   const geo = useMemo(() => toGeo(visible), [visible])
   const routeCount = geo.features.length
   const totalRouteCount = useMemo(() => activities.filter((a) => a.route && a.route.length > 1).length, [activities])
-  const visibleKm = useMemo(() => visible.reduce((s, a) => s + a.distanceKm, 0), [visible])
+  const visibleKm = useMemo(
+    () => visible.reduce((s, a) => s + (a.route && a.route.length > 1 ? a.distanceKm : 0), 0),
+    [visible],
+  )
   const geoRef = useRef(geo)
   geoRef.current = geo
   const visibleRef = useRef(visible)
@@ -212,10 +215,15 @@ export default function RouteMapCard({ activities, theme }: Props) {
     if (src) src.setData(geo)
   }, [geo, ready])
 
-  // city change -> fit
+  // 首次 ready 时已在 style.load 中完成无动画定位，跳过重复的动画缩放
+  const skipInitialFitRef = useRef(true)
   useEffect(() => {
     const map = mapRef.current
     if (!map || !ready) return
+    if (skipInitialFitRef.current) {
+      skipInitialFitRef.current = false
+      return
+    }
     fitToVisible(map, true)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [city, ready, activities])

@@ -15,12 +15,12 @@ function ChartTooltip({ active, payload }: { active?: boolean; payload?: { paylo
   return (
     <div className="rounded-lg border border-line bg-card px-3 py-2 text-[11px] shadow-lg">
       <div className="font-semibold">{p.label}</div>
-      {p.paceSec && (
+      {(p.paceSec ?? 0) > 0 && (
         <div className="num mt-1">
           均配 <span className="text-accent-text">{fmtPace(p.paceSec)}/km</span>
         </div>
       )}
-      {p.avgHr && <div className="num mt-0.5 text-muted">均心率 {p.avgHr} bpm</div>}
+      {(p.avgHr ?? 0) > 0 && <div className="num mt-0.5 text-muted">均心率 {p.avgHr} bpm</div>}
     </div>
   )
 }
