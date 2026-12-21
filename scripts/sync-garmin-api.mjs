@@ -301,19 +301,6 @@ export function computeHrZones(records, durationSec, maxHr) {
   return totals.map((t) => Math.round(t))
 }
 
-/** 优先使用 Garmin 接口返回的官方心率区间时长（秒） */
-function hrZonesFromItem(item) {
-  const keys = [
-    'hrTimeInZone_1',
-    'hrTimeInZone_2',
-    'hrTimeInZone_3',
-    'hrTimeInZone_4',
-    'hrTimeInZone_5',
-  ]
-  const vals = keys.map((k) => Number(item?.[k]) || 0)
-  return vals.some((v) => v > 0) ? vals.map((v) => Math.round(v)) : null
-}
-
 function toLocalIso(value) {
   if (!value) return new Date().toISOString().slice(0, 19)
   const str = String(value).trim()
@@ -370,7 +357,7 @@ async function buildActivityFromGarmin(item, token, personalMaxHr = 185) {
   const elev = item.elevationGain ?? item.totalAscent ?? s.total_ascent ?? 0
   const calories = item.calories || s.total_calories || 0
   const date = toLocalIso(item.startTimeLocal || item.startTimeGMT || s.start_time)
-  const hrZones = hrZonesFromItem(item) || computeHrZones(records, durationSec, personalMaxHr)
+  const hrZones = computeHrZones(records, durationSec, personalMaxHr)
 
   const raw = {
     id: `garmin-${activityId}`,
