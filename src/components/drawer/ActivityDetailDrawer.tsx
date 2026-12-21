@@ -14,7 +14,7 @@ interface Props {
 
 interface ProfilePoint {
   km: string
-  hr: number
+  hr: number | null
   elev: number
 }
 
@@ -81,9 +81,14 @@ export default function ActivityDetailDrawer({ activity, theme, onClose }: Props
   const fastest = useMemo(() => (splits.length ? Math.min(...splits.map((s) => s.paceSec)) : 0), [splits])
   const slowest = useMemo(() => (splits.length ? Math.max(...splits.map((s) => s.paceSec)) : 0), [splits])
   const profile = useMemo(
-    () => splits.map((s) => ({ km: `${s.km}K`, hr: s.hr, elev: s.elevM })),
+    () => splits.map((s) => ({ km: `${s.km}K`, hr: s.hr > 0 ? s.hr : null, elev: s.elevM })),
     [splits],
   )
+  const hrDomain = useMemo(() => {
+    const vals = splits.map((s) => s.hr).filter((h) => h > 0)
+    if (!vals.length) return [0, 200] as [number, number]
+    return [Math.min(...vals) - 8, Math.max(...vals) + 8] as [number, number]
+  }, [splits])
   const hrZoneTotal = useMemo(
     () => (activity ? (activity.hrZones || []).reduce((a, b) => a + b, 0) : 0),
     [activity],
@@ -209,7 +214,9 @@ export default function ActivityDetailDrawer({ activity, theme, onClose }: Props
                           </span>
                         </div>
                       </div>
-                      <span className="num w-10 shrink-0 text-right text-[11px] text-muted">{s.hr || '--'} bpm</span>
+                      <span className="num w-14 shrink-0 whitespace-nowrap text-right text-[11px] text-muted">
+                        {s.hr > 0 ? `${s.hr} bpm` : '--'}
+                      </span>
                     </div>
                   )
                 })}
@@ -222,7 +229,9 @@ export default function ActivityDetailDrawer({ activity, theme, onClose }: Props
             <div className="mt-5">
               <h3 className="card-label mb-2">心率区间分布</h3>
               <div className="rounded-xl border border-line bg-subtle/60 px-4 py-3 text-[11px] text-muted">
-                本次心率全程低于 Z1 下界（134 bpm），未计入心率区间。
+                {activity.avgHr > 0
+                  ? '本次心率全程低于 Z1 下界（134 bpm），未计入心率区间。'
+                  : '本次未记录到心率数据。'}
               </div>
             </div>
           )}
@@ -290,7 +299,7 @@ export default function ActivityDetailDrawer({ activity, theme, onClose }: Props
                     />
                     <YAxis
                       yAxisId="hr"
-                      domain={['dataMin - 8', 'dataMax + 8']}
+                      domain={hrDomain}
                       axisLine={false}
                       tickLine={false}
                       tick={{ fill: 'var(--text-muted)', fontSize: 11, fontFamily: 'DINish' }}

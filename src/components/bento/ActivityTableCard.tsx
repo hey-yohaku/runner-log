@@ -58,7 +58,14 @@ export default function ActivityTableCard({ activities, onSelect }: Props) {
     const dir = sortDir === 'asc' ? 1 : -1
     return [...list].sort((a, b) => {
       if (sortKey === 'date') return a.date.localeCompare(b.date) * dir
-      return (a[sortKey] - b[sortKey]) * dir
+      const av = a[sortKey]
+      const bv = b[sortKey]
+      if (sortKey === 'paceSecPerKm') {
+        if (av <= 0 && bv <= 0) return 0
+        if (av <= 0) return 1
+        if (bv <= 0) return -1
+      }
+      return (av - bv) * dir
     })
   }, [activities, query, distKey, sortKey, sortDir])
 

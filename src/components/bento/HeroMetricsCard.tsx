@@ -100,7 +100,11 @@ export default function HeroMetricsCard({ summary, prevSummary, year, weekly }: 
                   style={{ height: `${h}%` }}
                 />
                 {hoverIdx === i && (
-                  <div className="pointer-events-none absolute bottom-full left-1/2 z-30 mb-1.5 -translate-x-1/2 whitespace-nowrap rounded-lg border border-line bg-card px-2 py-1 text-[11px] leading-tight shadow-lg">
+                  <div
+                    className={`pointer-events-none absolute bottom-full z-30 mb-1.5 whitespace-nowrap rounded-lg border border-line bg-card px-2 py-1 text-[11px] leading-tight shadow-lg ${
+                      i === 0 ? 'left-0' : i === weekly.length - 1 ? 'right-0' : 'left-1/2 -translate-x-1/2'
+                    }`}
+                  >
                     <div className="text-muted">{w.label}</div>
                     <div className="num mt-0.5 font-semibold text-fg">{w.km} km</div>
                   </div>
