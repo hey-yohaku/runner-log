@@ -18,10 +18,12 @@ export function useActivities() {
         if (!type.includes('json')) throw new Error('数据格式错误（返回的不是 JSON）')
         return r.json()
       })
-      .then((data: Activity[]) => {
-        cache = data
+      .then((data: unknown) => {
+        if (!Array.isArray(data)) throw new Error('数据格式错误（预期为活动数组）')
+        const list = data as Activity[]
+        cache = list
         if (alive) {
-          setActivities(data)
+          setActivities(list)
           setLoading(false)
         }
       })
