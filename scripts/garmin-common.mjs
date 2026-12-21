@@ -196,7 +196,7 @@ export function buildSplits(route, timestamps, hrs, elevs) {
 
 export function inferType(name, distKm) {
   const n = (name || '').toLowerCase()
-  if (/marathon|半马|全马|race|比赛/.test(n)) return 'race'
+  if (/marathon|马拉松|半马|全马|race|比赛/.test(n)) return 'race'
   if (/interval|间歇|track|sprint|冲刺|无氧|速度|fartlek|法特莱克|\d+\s*[x×*]\s*\d+/.test(n)) return 'interval'
   if (/tempo|节奏|threshold|乳酸阈值|阈值/.test(n)) return 'tempo'
   if (/trail|越野/.test(n)) return 'trail'

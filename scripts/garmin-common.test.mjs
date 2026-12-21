@@ -1,0 +1,78 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {
+  extractCityFromLocation,
+  inferType,
+  buildSplits,
+  finalize,
+} from './garmin-common.mjs'
+import { computeHrZones } from './sync-garmin-api.mjs'
+
+test('extractCityFromLocation 从 Garmin locationName 提取城市', () => {
+  assert.equal(extractCityFromLocation('运城市'), '运城')
+  assert.equal(extractCityFromLocation('忻州市'), '忻州')
+  assert.equal(extractCityFromLocation('山西省运城市'), '运城')
+  assert.equal(extractCityFromLocation('北京市朝阳区'), '北京')
+  assert.equal(extractCityFromLocation('NWS-3*10min'), '')
+  assert.equal(extractCityFromLocation(''), '')
+})
+
+test('inferType 识别中文训练名称', () => {
+  assert.equal(inferType('运城市 - 乳酸阈值', 6.5), 'tempo')
+  assert.equal(inferType('运城市 - 无氧效果', 7.4), 'interval')
+  assert.equal(inferType('运城市 - 冲刺训练', 6.5), 'interval')
+  assert.equal(inferType('忻州市 - NWS-3*10min', 12), 'interval')
+  assert.equal(inferType('运城市 - 基础训练', 6.5), 'easy')
+  assert.equal(inferType('长距离拉练', 18), 'long')
+  assert.equal(inferType('北京马拉松', 42.2), 'race')
+})
+
+test('finalize 优先使用 location 中的城市', () => {
+  const a = finalize({
+    date: '2026-12-20T13:59:41',
+    name: '忻州市 跑步',
+    city: '未知',
+    location: '忻州市',
+    distanceKm: 10,
+    durationSec: 3000,
+    route: [
+      [38.4, 112.7],
+      [38.41, 112.71],
+    ],
+  })
+  assert.equal(a.city, '忻州')
+  assert.equal(a.type, 'easy')
+  assert.equal(a.note, undefined)
+})
+
+test('buildSplits 计算每公里分段与爬升', () => {
+  // 约 1km 的两段（纬度差 0.009 度 ≈ 1000m）
+  const route = [
+    [38.0, 112.0],
+    [38.0045, 112.0],
+    [38.009, 112.0],
+  ]
+  const timestamps = [
+    '2026-01-01T00:00:00Z',
+    '2026-01-01T00:03:00Z',
+    '2026-01-01T00:06:00Z',
+  ]
+  const splits = buildSplits(route, timestamps, [140, 150, 160], [1000, 1010, 1020])
+  assert.equal(splits.length, 1)
+  assert.equal(splits[0].km, 1)
+  assert.ok(splits[0].paceSec >= 300 && splits[0].paceSec <= 360)
+  assert.equal(splits[0].elevM, 20)
+})
+
+test('computeHrZones 使用个人最大心率而非单次最大心率', () => {
+  const records = Array.from({ length: 100 }, (_, i) => ({
+    timestamp: new Date(Date.UTC(2026, 0, 1, 0, 0, i)).toISOString(),
+    heart_rate: 140,
+  }))
+  const zones = computeHrZones(records, 100, 200) // 阈值 120/140/160/180 -> 140 落在 Z3
+  assert.equal(zones[0], 0)
+  assert.equal(zones[1], 0)
+  assert.equal(zones[2], 100)
+  assert.equal(zones[3], 0)
+  assert.equal(zones[4], 0)
+})

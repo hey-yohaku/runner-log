@@ -10,7 +10,8 @@
     "sync:data": "node scripts/import-garmin.mjs",
     "mock:data": "node scripts/generate-mock.mjs",
     "sync:garmin": "node scripts/sync-garmin-api.mjs",
-    "deploy": "npm run build && cf deploy --prebuilt"
+    "deploy": "npm run build && cf deploy --prebuilt",
+    "test": "node --test scripts/*.test.mjs"
   },
   "dependencies": {
     "lucide-react": "^0.468.0",
