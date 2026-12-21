@@ -3,7 +3,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { XMLParser } from 'fast-xml-parser'
 import { parse as parseCsv } from 'csv-parse/sync'
-import { buildSplits, computeElevationGain, finalize, haversine, inferType, parseFitBuffer } from './garmin-common.mjs'
+import { buildSplits, computeElevationGain, finalize, haversine, inferType, parseFitBuffer, writeJsonAtomic } from './garmin-common.mjs'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const RAW_DIR = path.resolve(__dirname, '../data/raw')
@@ -164,8 +164,7 @@ async function main() {
     byKey.set(key, a)
   }
   const all = [...byKey.values()].sort((a, b) => b.date.localeCompare(a.date))
-  fs.mkdirSync(path.dirname(OUT), { recursive: true })
-  fs.writeFileSync(OUT, JSON.stringify(all))
+  writeJsonAtomic(OUT, all)
   console.log(`\n合并完成：新增 ${added} 条，共 ${all.length} 条 → ${OUT}`)
 }
 

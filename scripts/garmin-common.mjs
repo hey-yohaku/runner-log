@@ -1,6 +1,7 @@
 /**
  * Garmin 数据解析公共工具：供 import-garmin.mjs 与 sync-garmin-api.mjs 复用。
  */
+import fs from 'node:fs'
 import path from 'node:path'
 import FitParserModule from 'fit-file-parser'
 
@@ -262,7 +263,9 @@ export function finalize(a) {
   const distKm = a.distanceKm || 0
   const elevationGainM = Math.round(a.elevationGainM || 0)
   const splits = normalizeSplitElevation(a.splits || [], elevationGainM)
-  const avgHr = a.avgHr || (splits.length ? Math.round(splits.reduce((s, x) => s + (x.hr || 0), 0) / splits.length) : 0)
+  const validHrSplits = splits.filter((x) => (x.hr || 0) > 0)
+  const avgHr =
+    a.avgHr || (validHrSplits.length ? Math.round(validHrSplits.reduce((s, x) => s + x.hr, 0) / validHrSplits.length) : 0)
   const route = decimate(a.route || [])
   return {
     id: a.id || `garmin-${(a.date || '').replace(/[^0-9]/g, '').slice(0, 12)}`,
@@ -275,17 +278,34 @@ export function finalize(a) {
         : extractCityFromLocation(a.location) || detectCity(route),
     location: a.location || '',
     distanceKm: Number(distKm.toFixed(2)),
-    durationSec: a.durationSec || Math.round(distKm * (a.paceSecPerKm || 340)),
-    paceSecPerKm: a.paceSecPerKm || Math.round((a.durationSec || 0) / Math.max(distKm, 0.01)),
+    durationSec: Math.round(a.durationSec || 0),
+    paceSecPerKm: a.paceSecPerKm || (a.durationSec && distKm > 0 ? Math.round(a.durationSec / distKm) : 0),
     avgHr: Math.round(avgHr),
     maxHr: Math.round(a.maxHr || 0),
     avgCadence: Math.round(a.avgCadence || 0),
     elevationGainM,
-    calories: Math.round(a.calories || distKm * 65),
+    calories: Math.round(a.calories || 0),
     route,
     splits,
     hrZones: a.hrZones || [0, 0, 0, 0, 0],
     ...(a.note ? { note: a.note } : {}),
+  }
+}
+
+/** 原子写入 JSON：先写临时文件再重命名，避免中断留下截断文件 */
+export function writeJsonAtomic(file, data) {
+  fs.mkdirSync(path.dirname(file), { recursive: true })
+  const tmp = `${file}.${process.pid}.tmp`
+  try {
+    fs.writeFileSync(tmp, JSON.stringify(data))
+    fs.renameSync(tmp, file)
+  } catch (e) {
+    try {
+      fs.rmSync(tmp, { force: true })
+    } catch {
+      /* ignore */
+    }
+    throw e
   }
 }
 
@@ -306,11 +326,13 @@ export async function parseFitBuffer(buffer, fileName) {
   const route = []
   const timestamps = []
   const hrs = []
+  const elevs = []
   for (const rec of records) {
     if (rec.position_lat && rec.position_long) {
       route.push([Number(rec.position_lat.toFixed(5)), Number(rec.position_long.toFixed(5))])
       timestamps.push(rec.timestamp)
       hrs.push(rec.heart_rate || 0)
+      elevs.push(Number(rec.enhanced_altitude ?? rec.altitude ?? 0))
     }
   }
   const date = s.start_time ? new Date(s.start_time).toISOString().slice(0, 19) : new Date().toISOString().slice(0, 19)
@@ -331,7 +353,7 @@ export async function parseFitBuffer(buffer, fileName) {
     elevationGainM: s.total_ascent || 0,
     calories: s.total_calories || 0,
     route,
-    splits: buildSplits(route, timestamps, hrs),
+    splits: buildSplits(route, timestamps, hrs, elevs),
     note: '',
   }
 }

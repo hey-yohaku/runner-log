@@ -1,5 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import fs from 'node:fs'
+import os from 'node:os'
+import path from 'node:path'
 import {
   extractCityFromLocation,
   inferType,
@@ -7,6 +10,7 @@ import {
   normalizeSplitElevation,
   computeElevationGain,
   finalize,
+  writeJsonAtomic,
 } from './garmin-common.mjs'
 import { computeHrZones, computeHrReserveFloors, extractZoneThresholds, fetchGarminHrZoneConfig } from './sync-garmin-api.mjs'
 
@@ -170,4 +174,40 @@ test('finalize 缺失字段时留 0 / 全 0 区间，不伪造数据', () => {
   assert.equal(a.maxHr, 0)
   assert.equal(a.avgCadence, 0)
   assert.deepEqual(a.hrZones, [0, 0, 0, 0, 0])
+})
+
+test('finalize 缺失用时与卡路里时保持 0，不估算伪造', () => {
+  const a = finalize({
+    date: '2026-12-20T13:59:41',
+    name: '测试跑',
+    city: '运城',
+    distanceKm: 5,
+  })
+  assert.equal(a.durationSec, 0)
+  assert.equal(a.calories, 0)
+  assert.equal(a.paceSecPerKm, 0)
+})
+
+test('finalize 回退心率只统计有效分段心率', () => {
+  const a = finalize({
+    date: '2026-12-20T13:59:41',
+    name: '测试跑',
+    distanceKm: 3,
+    durationSec: 900,
+    splits: [
+      { km: 1, paceSec: 300, hr: 150, elevM: 0 },
+      { km: 2, paceSec: 300, hr: 0, elevM: 0 },
+      { km: 3, paceSec: 300, hr: 170, elevM: 0 },
+    ],
+  })
+  assert.equal(a.avgHr, 160)
+})
+
+test('writeJsonAtomic 原子写入 JSON 文件', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'runner-json-'))
+  const file = path.join(dir, 'data.json')
+  writeJsonAtomic(file, [{ id: 'a' }])
+  assert.deepEqual(JSON.parse(fs.readFileSync(file, 'utf8')), [{ id: 'a' }])
+  assert.equal(fs.readdirSync(dir).length, 1)
+  fs.rmSync(dir, { recursive: true, force: true })
 })

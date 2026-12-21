@@ -34,6 +34,7 @@ import {
   finalize,
   inferType,
   parseFitData,
+  writeJsonAtomic,
 } from './garmin-common.mjs'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
@@ -503,6 +504,11 @@ async function main() {
     else toSync.push(it)
   }
 
+  if (toSync.length === 0 && !hadMock) {
+    console.log(`\n无新增活动：已有 ${skipped} 条，跳过心率区间查询与文件写入`)
+    return
+  }
+
   // 读取 Garmin 账号里配置的心率区间（最大心率、区间边界、计算方法）
   let garminHrConfig = null
   try {
@@ -569,8 +575,7 @@ async function main() {
   }
 
   const all = [...byId.values()].sort((a, b) => b.date.localeCompare(a.date))
-  fs.mkdirSync(path.dirname(OUT), { recursive: true })
-  fs.writeFileSync(OUT, JSON.stringify(all))
+  writeJsonAtomic(OUT, all)
   if (hadMock) console.log('已移除示例 mock 数据')
   console.log(`\n同步完成：成功 ${ok} 条，失败 ${fail} 条，跳过已有 ${skipped} 条；当前共 ${all.length} 条 → ${OUT}`)
   if (fail > 0) process.exitCode = 1
