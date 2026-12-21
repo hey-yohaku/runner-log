@@ -29,8 +29,13 @@ export default function LatestRunCard({ activity, onSelect }: Props) {
           <ArrowUpRight size={15} className="text-muted transition-colors group-hover:text-accent" />
         </div>
 
-        <div className="mt-3 flex-1 rounded-xl bg-subtle/60 p-2">
-          <MiniRouteSvg route={activity.route} className="h-[96px] w-full" strokeWidth={2.4} showEndpoints />
+        <div className="relative mt-3 min-h-[112px] flex-1 rounded-xl bg-subtle/60">
+          <MiniRouteSvg
+            route={activity.route}
+            className="absolute inset-2 h-[calc(100%-1rem)] w-[calc(100%-1rem)]"
+            strokeWidth={2.4}
+            showEndpoints
+          />
         </div>
 
         <div className="mt-3">
