@@ -30,7 +30,7 @@ export default function Header({ years, year, setYear, theme, toggleTheme }: Pro
             ariaLabel="选择年份"
             align="right"
             buttonClassName="num h-8 min-w-[72px] justify-between rounded-full border border-line bg-card px-2.5 text-xs font-semibold text-fg hover:border-line-strong"
-            menuClassName="font-mono"
+            menuClassName="num"
           />
           <button
             type="button"

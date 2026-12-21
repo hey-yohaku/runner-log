@@ -107,7 +107,7 @@ export default function SelectMenu({
               setOpen(false)
             }
           }}
-          className={`no-scrollbar animate-fade-in absolute z-50 mt-1.5 max-h-72 w-full overflow-y-auto overflow-x-hidden rounded-xl border border-line bg-card shadow-xl ${
+          className={`no-scrollbar animate-fade-in absolute z-50 mt-1.5 max-h-72 w-max min-w-full max-w-[min(20rem,calc(100vw-2rem))] overflow-y-auto overflow-x-hidden rounded-xl border border-line bg-card shadow-xl ${
             align === 'right' ? 'right-0' : 'left-0'
           } ${menuClassName}`}
         >

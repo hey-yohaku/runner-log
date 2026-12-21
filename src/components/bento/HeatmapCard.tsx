@@ -200,6 +200,15 @@ export default function HeatmapCard({ activities, year }: Props) {
                       return
                     }
                     e.preventDefault()
+                    if (!tip) {
+                      const flat = block.weeks.flat().filter((d): d is HeatDay => !!d)
+                      const day = e.key === 'End' ? flat[flat.length - 1] : flat[0]
+                      if (!day) return
+                      const el = e.currentTarget.querySelector<HTMLElement>(`[data-heat-date="${day.date}"]`)
+                      if (el) showTipAtEl(day, el)
+                      else showTipAtPoint(day, window.innerWidth / 2, 120)
+                      return
+                    }
                     let col = 0
                     let row = 0
                     if (tip) {
