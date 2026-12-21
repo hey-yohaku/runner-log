@@ -467,7 +467,7 @@ async function main() {
         .map((k) => garminHrConfig[k])
         .filter((v) => v !== undefined && v !== null)
       console.log(
-        `✓ Garmin 心率区间配置：sport=${garminHrConfig.sport || '?'} · method=${garminHrConfig.trainingMethod || '?'} · maxHR=${garminHrConfig.maxHeartRateUsed ?? '?'} · floors=${floors.join('/') || '?'}`,
+        `✓ Garmin 心率区间配置：sport=${garminHrConfig.sport || '?'} · method=${garminHrConfig.trainingMethod || '?'} · maxHR=${garminHrConfig.maxHeartRateUsed ?? '?'} · restingHR=${garminHrConfig.restingHeartRateUsed ?? '?'} · lthr=${garminHrConfig.lactateThresholdHeartRateUsed ?? '?'} · floors=${floors.join('/') || '?'}`,
       )
     } else {
       console.warn('  ! Garmin 心率区间接口未返回可用配置，将使用历史最高心率/固定百分比')
