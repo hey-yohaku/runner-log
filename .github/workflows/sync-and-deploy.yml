@@ -25,7 +25,6 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       changed: ${{ steps.commit.outputs.changed }}
-      sync_failed: ${{ steps.sync.outputs.failed }}
     env:
       GARMIN_PERSONAL_API_KEY: ${{ secrets.GARMIN_PERSONAL_API_KEY }}
       GARMIN_REGION: cn
@@ -49,7 +48,6 @@ jobs:
         run: npm test
 
       - name: Sync Garmin data
-        id: sync
         if: env.GARMIN_PERSONAL_API_KEY != ''
         shell: bash
         run: |
@@ -61,10 +59,7 @@ jobs:
           npm run sync:garmin -- $args
           code=$?
           if [ "$code" -ne 0 ]; then
-            echo "failed=true" >> "$GITHUB_OUTPUT"
             echo "::warning::Garmin 同步失败（exit $code），将使用仓库中已有数据继续构建部署"
-          else
-            echo "failed=false" >> "$GITHUB_OUTPUT"
           fi
           exit 0
 
@@ -97,11 +92,3 @@ jobs:
         run: |
           curl -fsS --max-time 15 "https://api.indexnow.org/indexnow?url=https://run.atgavin.com/&key=c38304bc869ad98793652034d967f561&keyLocation=https://run.atgavin.com/c38304bc869ad98793652034d967f561.txt" || echo "IndexNow 通知失败，已忽略"
 
-  notify-failure:
-    needs: build
-    if: needs.build.outputs.sync_failed == 'true'
-    runs-on: ubuntu-latest
-    steps:
-      - name: Report sync failure
-        run: |
-          echo "::warning::Garmin 数据同步失败，请检查 Sync Garmin data 步骤日志（站点已用仓库中已有数据正常构建部署）"

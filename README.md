@@ -1,9 +1,10 @@
-# RUNNER · 跑步数据年鉴
+# RUNLOG · Gavin 的跑步日志
 
 极客全 Bento Grid 风格的 Garmin 跑步数据公开展示站。纯静态、明暗双主题、赛道橙强调色。
+线上地址：https://run.atgavin.com/
 
 - **技术栈**：Vite + React 18 + TypeScript + Tailwind CSS v4 + MapLibre GL JS + Recharts
-- **字体**：中文 `OPPO Sans 4.0`（自托管 WOFF2 分片），数字 `DINish`（https://fonts.playbeing.com/dinish/ ，自托管 WOFF2）
+- **字体**：中文 `OPPO Sans 4.0`（按页面字符集生成的精选 WOFF2 子集，`npm run fonts:subset` 重新生成），数字 `DINish`（https://fonts.playbeing.com/dinish/ ，自托管 WOFF2）
 - **数据源**：Garmin Connect Personal API 自动同步（或手动导入 `.fit` / `.gpx` / `.csv`、内置模拟数据）
 - **部署**：Cloudflare Workers Static Assets（官方 `cf` CLI，绑定 `run.atgavin.com`）
 
@@ -69,7 +70,9 @@ npm run sync:data
 
 - 推送到 `main`、每天北京时间 06:00 定时、或手动触发时运行
 - 读取仓库 Secret `GARMIN_PERSONAL_API_KEY`（中国大陆区 Key，工作流默认 `GARMIN_REGION=cn`）同步最新跑步数据
-- 执行 `npm run build` 并通过 `cf deploy --prebuilt` 自动部署到 Cloudflare（`run.atgavin.com`）
+- 构建前自动根据最新数据重新生成 `public/og.png` 与 `public/sitemap.xml` 的 `<lastmod>`
+- 执行 `npm run build` 并通过 `cf deploy --prebuilt` 自动部署到 Cloudflare（`run.atgavin.com`），部署后向 Bing IndexNow 推送更新
+- 同步失败时仅输出 warning，仍使用仓库已有数据继续构建部署
 
 在 GitHub 仓库的 **Settings → Secrets and variables → Actions** 中添加 `GARMIN_PERSONAL_API_KEY`、`CLOUDFLARE_API_TOKEN`、`CLOUDFLARE_ACCOUNT_ID` 即可。
 
@@ -93,10 +96,13 @@ runner-log/
 ├── data/raw/                 # 放置 Garmin 导出文件
 ├── public/data/activities.json
 ├── scripts/
-│   ├── generate-mock.mjs     # 生成高仿真示例数据
-│   ├── import-garmin.mjs     # Garmin .fit/.gpx/.csv 手动导入脚本
-│   ├── sync-garmin-api.mjs   # Garmin Personal API 自动同步脚本
-│   └── garmin-common.mjs     # FIT 解析 / 抽稀 / 分段 / 城市识别公共工具
+│   ├── generate-mock.mjs          # 生成高仿真示例数据
+│   ├── generate-og.mjs            # 根据最新数据生成 OG 分享图
+│   ├── update-sitemap-lastmod.mjs # 构建时刷新 sitemap lastmod
+│   ├── subset-oppo-font.py        # 生成 OPPO Sans 字体子集
+│   ├── import-garmin.mjs          # Garmin .fit/.gpx/.csv 手动导入脚本
+│   ├── sync-garmin-api.mjs        # Garmin Personal API 自动同步脚本
+│   └── garmin-common.mjs          # FIT 解析 / 抽稀 / 分段 / 城市识别公共工具
 └── src/
     ├── components/bento/     # Bento 卡片
     ├── components/drawer/    # 单次详情抽屉
