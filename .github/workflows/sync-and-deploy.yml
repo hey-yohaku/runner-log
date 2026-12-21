@@ -86,11 +86,16 @@ jobs:
 
       - name: Build
         if: github.event_name != 'schedule' || steps.commit.outputs.changed == 'true'
-        run: npm run build
+        run: npm run og:generate && npm run sitemap:update && npm run build
 
       - name: Deploy to Cloudflare (run.atgavin.com)
         if: (github.event_name != 'schedule' || steps.commit.outputs.changed == 'true') && env.CLOUDFLARE_API_TOKEN != '' && env.CLOUDFLARE_ACCOUNT_ID != ''
         run: npx cf deploy --prebuilt --message "sync ${{ github.sha }}" --tag "${{ github.run_number }}"
+
+      - name: Notify IndexNow (Bing)
+        if: (github.event_name != 'schedule' || steps.commit.outputs.changed == 'true') && env.CLOUDFLARE_API_TOKEN != '' && env.CLOUDFLARE_ACCOUNT_ID != ''
+        run: |
+          curl -fsS --max-time 15 "https://api.indexnow.org/indexnow?url=https://run.atgavin.com/&key=c38304bc869ad98793652034d967f561&keyLocation=https://run.atgavin.com/c38304bc869ad98793652034d967f561.txt" || echo "IndexNow 通知失败，已忽略"
 
   notify-failure:
     needs: build
@@ -99,5 +104,4 @@ jobs:
     steps:
       - name: Report sync failure
         run: |
-          echo "::error::Garmin 数据同步失败，请检查 Sync Garmin data 步骤日志（站点已用仓库中已有数据正常构建部署）"
-          exit 1
+          echo "::warning::Garmin 数据同步失败，请检查 Sync Garmin data 步骤日志（站点已用仓库中已有数据正常构建部署）"

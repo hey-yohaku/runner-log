@@ -11,6 +11,8 @@
     "mock:data": "node scripts/generate-mock.mjs",
     "fonts:subset": "python3 scripts/subset-oppo-font.py",
     "sync:garmin": "node scripts/sync-garmin-api.mjs",
+    "og:generate": "node scripts/generate-og.mjs",
+    "sitemap:update": "node scripts/update-sitemap-lastmod.mjs",
     "deploy": "npm run build && cf deploy --prebuilt",
     "test": "node --test scripts/*.test.mjs && tsx --test tests/*.test.ts"
   },

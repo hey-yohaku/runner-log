@@ -11,6 +11,7 @@ import { useActivities } from './hooks/useActivities'
 import { useTheme } from './hooks/useTheme'
 import type { Activity, YearFilter } from './types/activity'
 import { computePRs, filterByYear, filterByYearThrough, getYears, longestStreak, summarize, weeklyVolume } from './utils/stats'
+import { fmtKm } from './utils/format'
 
 // 地图与图表体积较大，按需拆包，避免阻塞首屏
 const ActivityDetailDrawer = lazy(() => import('./components/drawer/ActivityDetailDrawer'))
@@ -28,6 +29,8 @@ export default function App() {
   const years = useMemo(() => getYears(activities), [activities])
   const filtered = useMemo(() => filterByYear(activities, year), [activities, year])
   const summary = useMemo(() => summarize(filtered), [filtered])
+  const allSummary = useMemo(() => summarize(activities), [activities])
+  const allCities = useMemo(() => new Set(activities.map((a) => a.city).filter(Boolean)).size, [activities])
 
   const prevSummary = useMemo(() => {
     if (year === 'all') return null
@@ -89,6 +92,14 @@ export default function App() {
 
           <ActivityTableCard activities={filtered} onSelect={setSelected} />
         </div>
+
+        <section className="mt-4 border-t border-line pt-4" aria-labelledby="about-runlog">
+          <h2 id="about-runlog" className="card-title">关于 Runlog</h2>
+          <p className="mt-1.5 max-w-4xl text-xs leading-relaxed text-muted">
+            Runlog 是 Gavin 的个人跑步日志，基于 Garmin 真实跑步数据自动同步，完整记录每一次跑步的距离、配速、心率区间与 GPS 轨迹。
+            目前已累计 {allSummary.count} 次跑步、{fmtKm(allSummary.totalKm, 0)} km，覆盖 {allCities} 座城市，包含年度跑量热力图、城市路线地图、个人纪录（5K / 10K / 半马 / 全马）、心率区间统计与完整跑步日志。
+          </p>
+        </section>
 
         <footer className="mt-8 flex items-center justify-between gap-2 border-t border-line pb-4 pt-5 text-[11px] tracking-wider text-muted">
           <span>BUILT BY GAVIN</span>
