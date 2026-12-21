@@ -1,6 +1,6 @@
 import { Trophy } from 'lucide-react'
 import type { Activity, PRItem } from '../../types/activity'
-import { fmtDuration, fmtKm, fmtPace, fmtDateShort } from '../../utils/format'
+import { fmtDuration, fmtKm, fmtPace, fmtDate } from '../../utils/format'
 
 interface Props {
   prs: PRItem[]
@@ -30,7 +30,7 @@ export default function PersonalRecordsCard({ prs, longestStreak, onSelect, allA
             <div className="min-w-0">
               <div className="text-xs font-semibold text-fg group-hover:text-accent">{pr.label}</div>
               <div className="num mt-0.5 text-[10px] text-muted">
-                {fmtDateShort(pr.date)} · {fmtPace(pr.paceSec)}/km
+                {fmtDate(pr.date)} · {fmtPace(pr.paceSec)}/km
               </div>
             </div>
             <div className="num shrink-0 text-sm font-bold">

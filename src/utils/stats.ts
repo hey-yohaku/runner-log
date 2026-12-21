@@ -108,7 +108,9 @@ export function monthlyVolume(activities: Activity[], year: YearFilter): TrendPo
     return out
   }
   const out: TrendPoint[] = []
-  for (let m = 0; m < 12; m++) {
+  // 当前年份只展示到本月，避免年初出现整排未来空月份
+  const monthCount = year === now.getFullYear() ? now.getMonth() + 1 : 12
+  for (let m = 0; m < monthCount; m++) {
     const acts = activities.filter((a) => {
       const ad = parseDate(a.date)
       return ad.getFullYear() === year && ad.getMonth() === m
@@ -121,19 +123,22 @@ export function monthlyVolume(activities: Activity[], year: YearFilter): TrendPo
 
 export function weeklyVolume(activities: Activity[], year: YearFilter): TrendPoint[] {
   const now = new Date()
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate())
   // 选定当前年份时以今天为终点，避免 1 月出现未来 10 周的空柱
-  const refEnd = year === 'all' || year === now.getFullYear() ? now : new Date(year, 11, 31)
-  // Monday of current week
+  const refEnd = year === 'all' || year === now.getFullYear() ? today : new Date(year, 11, 31)
+  // Monday 00:00 of the reference week（归零时分秒，避免周一白天的活动被归入上一周）
   const endMonday = new Date(refEnd)
   const dow = (endMonday.getDay() + 6) % 7
   endMonday.setDate(endMonday.getDate() - dow)
+  endMonday.setHours(0, 0, 0, 0)
+  const pool = year === 'all' ? activities : activities.filter((a) => parseDate(a.date).getFullYear() === year)
   const out: TrendPoint[] = []
   for (let i = 11; i >= 0; i--) {
     const ws = new Date(endMonday)
     ws.setDate(ws.getDate() - i * 7)
     const we = new Date(ws)
     we.setDate(we.getDate() + 7)
-    const acts = activities.filter((a) => {
+    const acts = pool.filter((a) => {
       const d = parseDate(a.date)
       return d >= ws && d < we
     })

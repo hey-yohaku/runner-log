@@ -59,14 +59,17 @@ export default function HeatmapCard({ activities, year }: Props) {
     const focusMonth = isCurrentYear ? now.getMonth() : lastActiveMonth >= 0 ? lastActiveMonth : 11
     let monthKm = 0
     let monthCount = 0
-    let maxDay = 0
     for (const a of yearActs) {
       const d = parseDate(a.date)
       if (d.getMonth() === focusMonth) {
         monthKm += a.distanceKm
         monthCount++
       }
-      if (a.distanceKm > maxDay) maxDay = a.distanceKm
+    }
+    // 单日最长与热力图格子口径一致：按当天累计跑量计算
+    let maxDay = 0
+    for (const d of weeks.flat()) {
+      if (d && d.km > maxDay) maxDay = d.km
     }
     const activeWeeks = Math.max(1, new Set(weeks.flat().filter((d): d is HeatDay => !!d && d.km > 0).map((d) => d.date.slice(0, 7))).size)
     const totalKm = weeks.flat().reduce((s, d) => s + (d?.km || 0), 0)

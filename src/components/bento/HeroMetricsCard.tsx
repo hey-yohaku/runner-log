@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { TrendingUp } from 'lucide-react'
+import { TrendingDown, TrendingUp } from 'lucide-react'
 import type { TrendPoint, YearFilter, YearSummary } from '../../types/activity'
 import { fmtDurationCN, fmtInt, fmtKm, fmtPace } from '../../utils/format'
 
@@ -38,7 +38,7 @@ export default function HeroMetricsCard({ summary, prevSummary, year, weekly }: 
               delta >= 0 ? 'bg-accent-soft text-accent' : 'bg-subtle text-muted'
             }`}
           >
-            <TrendingUp size={12} />
+            {delta >= 0 ? <TrendingUp size={12} /> : <TrendingDown size={12} />}
             {delta >= 0 ? '+' : ''}
             {delta.toFixed(1)}%
           </span>

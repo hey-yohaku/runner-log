@@ -199,7 +199,7 @@ export default function RouteMapCard({ activities, theme }: Props) {
     if (!map || !ready) return
     fitToVisible(map, true)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [city, ready])
+  }, [city, ready, activities])
 
   return (
     <section className="card relative col-span-12 overflow-hidden lg:col-span-7">

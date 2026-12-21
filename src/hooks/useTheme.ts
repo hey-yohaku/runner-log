@@ -13,6 +13,8 @@ export function useTheme() {
   useEffect(() => {
     const root = document.documentElement
     root.classList.toggle('dark', theme === 'dark')
+    const meta = document.querySelector('meta[name="theme-color"]')
+    if (meta) meta.setAttribute('content', theme === 'dark' ? '#090a0c' : '#f5f5f4')
     try {
       localStorage.setItem('runner-theme', theme)
     } catch {
