@@ -270,9 +270,31 @@ export function extractFitFromZip(buf) {
 }
 
 /* ---------------- metrics ---------------- */
-export function computeHrZones(records, durationSec, maxHr) {
+/** 从 Garmin HeartRateZonesDTO 中提取 Z1-Z5 分界（zone2Floor..zone5Floor） */
+export function extractZoneThresholds(config) {
+  if (!config) return null
+  const floors = ['zone2Floor', 'zone3Floor', 'zone4Floor', 'zone5Floor'].map((k) => Number(config[k]))
+  if (!floors.every((n) => Number.isFinite(n) && n > 0)) return null
+  for (let i = 1; i < floors.length; i++) {
+    if (floors[i] <= floors[i - 1]) return null
+  }
+  return floors
+}
+
+/** 获取 Garmin 账号配置的心率区间，优先 RUNNING，其次 DEFAULT */
+export async function fetchGarminHrZoneConfig(token, request = apiRequest) {
+  const data = await request(token, '/biometric-service/heartRateZones/v2')
+  if (!Array.isArray(data)) return null
+  const sport = (z) => String(z?.sport || '').toUpperCase()
+  return data.find((z) => sport(z) === 'RUNNING') || data.find((z) => sport(z) === 'DEFAULT') || data[0] || null
+}
+
+export function computeHrZones(records, durationSec, maxHr, customThresholds = null) {
   const mhr = maxHr > 0 ? maxHr : 185
-  const thresholds = [0.6, 0.7, 0.8, 0.9].map((p) => mhr * p)
+  const thresholds =
+    Array.isArray(customThresholds) && customThresholds.length === 4 && customThresholds.every(Number.isFinite)
+      ? customThresholds
+      : [0.6, 0.7, 0.8, 0.9].map((p) => mhr * p)
   const totals = [0, 0, 0, 0, 0]
   let any = false
   for (let i = 0; i < records.length; i++) {
@@ -314,7 +336,7 @@ function toLocalIso(value) {
 }
 
 /* ---------------- build activity ---------------- */
-async function buildActivityFromGarmin(item, token, personalMaxHr = 185) {
+async function buildActivityFromGarmin(item, token, personalMaxHr = 185, zoneThresholds = null) {
   const activityId = item.activityId
   let fitData = null
   try {
@@ -357,7 +379,7 @@ async function buildActivityFromGarmin(item, token, personalMaxHr = 185) {
   const elev = item.elevationGain ?? item.totalAscent ?? s.total_ascent ?? 0
   const calories = item.calories || s.total_calories || 0
   const date = toLocalIso(item.startTimeLocal || item.startTimeGMT || s.start_time)
-  const hrZones = computeHrZones(records, durationSec, personalMaxHr)
+  const hrZones = computeHrZones(records, durationSec, personalMaxHr, zoneThresholds)
 
   const raw = {
     id: `garmin-${activityId}`,
@@ -436,11 +458,34 @@ async function main() {
     else toSync.push(it)
   }
 
-  // 个人最大心率：优先 GARMIN_MAX_HR，其次历史活动最高心率，兜底 185
+  // 读取 Garmin 账号里配置的心率区间（最大心率、区间边界、计算方法）
+  let garminHrConfig = null
+  try {
+    garminHrConfig = await fetchGarminHrZoneConfig(token)
+    if (garminHrConfig) {
+      const floors = ['zone1Floor', 'zone2Floor', 'zone3Floor', 'zone4Floor', 'zone5Floor']
+        .map((k) => garminHrConfig[k])
+        .filter((v) => v !== undefined && v !== null)
+      console.log(
+        `✓ Garmin 心率区间配置：sport=${garminHrConfig.sport || '?'} · method=${garminHrConfig.trainingMethod || '?'} · maxHR=${garminHrConfig.maxHeartRateUsed ?? '?'} · floors=${floors.join('/') || '?'}`,
+      )
+    } else {
+      console.warn('  ! Garmin 心率区间接口未返回可用配置，将使用历史最高心率/固定百分比')
+    }
+  } catch (e) {
+    console.warn(`  ! 获取 Garmin 心率区间配置失败，将使用历史最高心率/固定百分比：${e.message}`)
+  }
+
+  // 个人最大心率：优先 GARMIN_MAX_HR，其次 Garmin 配置的 maxHeartRateUsed，再次历史活动最高心率，兜底 185
   const envMaxHr = Number(process.env.GARMIN_MAX_HR) || 0
+  const garminMaxHr = Number(garminHrConfig?.maxHeartRateUsed) || 0
   const personalMaxHr =
-    envMaxHr || Math.max(0, ...items.map((it) => Number(it.maxHR) || 0)) || 185
-  console.log(`个人最大心率（用于心率区间）：${personalMaxHr} bpm`)
+    envMaxHr || garminMaxHr || Math.max(0, ...items.map((it) => Number(it.maxHR) || 0)) || 185
+  const garminThresholds = envMaxHr ? null : extractZoneThresholds(garminHrConfig)
+  console.log(
+    `个人最大心率（用于心率区间）：${personalMaxHr} bpm（来源：${envMaxHr ? 'GARMIN_MAX_HR' : garminMaxHr ? 'Garmin 账号配置' : '历史活动最高值'}）` +
+      (garminThresholds ? ` · 区间边界：${garminThresholds.join('/')} bpm` : ' · 区间边界：最大心率 × 60/70/80/90%'),
+  )
 
   console.log(`\n共 ${items.length} 条活动：已有 ${skipped} 条，待同步 ${toSync.length} 条`)
   let ok = 0
@@ -449,7 +494,7 @@ async function main() {
     const it = toSync[i]
     const label = `[${i + 1}/${toSync.length}] ${it.startTimeLocal || it.startTimeGMT || ''} ${it.activityName || it.activityId}`
     try {
-      const act = await buildActivityFromGarmin(it, token, personalMaxHr)
+      const act = await buildActivityFromGarmin(it, token, personalMaxHr, garminThresholds)
       byId.set(act.id, act)
       ok++
       console.log(`✓ ${label} → ${act.distanceKm.toFixed(2)} km${act.city !== '未知' ? ` · ${act.city}` : ''}`)

@@ -7,7 +7,7 @@ import {
   normalizeSplitElevation,
   finalize,
 } from './garmin-common.mjs'
-import { computeHrZones } from './sync-garmin-api.mjs'
+import { computeHrZones, extractZoneThresholds, fetchGarminHrZoneConfig } from './sync-garmin-api.mjs'
 
 test('extractCityFromLocation 从 Garmin locationName 提取城市', () => {
   assert.equal(extractCityFromLocation('运城市'), '运城')
@@ -63,6 +63,44 @@ test('buildSplits 计算每公里分段与爬升', () => {
   assert.equal(splits[0].km, 1)
   assert.ok(splits[0].paceSec >= 300 && splits[0].paceSec <= 360)
   assert.equal(splits[0].elevM, 20)
+})
+
+test('extractZoneThresholds 从 Garmin 心率区间配置提取 Z1-Z5 分界', () => {
+  const thresholds = extractZoneThresholds({
+    sport: 'RUNNING',
+    zone1Floor: 100,
+    zone2Floor: 120,
+    zone3Floor: 140,
+    zone4Floor: 160,
+    zone5Floor: 180,
+    maxHeartRateUsed: 200,
+  })
+  assert.deepEqual(thresholds, [120, 140, 160, 180])
+  assert.equal(extractZoneThresholds({ zone2Floor: 120, zone3Floor: 120 }), null)
+  assert.equal(extractZoneThresholds(null), null)
+})
+
+test('fetchGarminHrZoneConfig 优先 RUNNING，其次 DEFAULT', async () => {
+  const mock = async () => [
+    { sport: 'DEFAULT', maxHeartRateUsed: 190 },
+    { sport: 'RUNNING', maxHeartRateUsed: 200 },
+  ]
+  const running = await fetchGarminHrZoneConfig('token', mock)
+  assert.equal(running.sport, 'RUNNING')
+  const fallback = await fetchGarminHrZoneConfig('token', async () => [{ sport: 'DEFAULT', maxHeartRateUsed: 190 }])
+  assert.equal(fallback.sport, 'DEFAULT')
+  const none = await fetchGarminHrZoneConfig('token', async () => null)
+  assert.equal(none, null)
+})
+
+test('computeHrZones 支持 Garmin 自定义区间边界', () => {
+  const records = Array.from({ length: 100 }, (_, i) => ({
+    timestamp: new Date(Date.UTC(2026, 0, 1, 0, 0, i)).toISOString(),
+    heart_rate: 140,
+  }))
+  const zones = computeHrZones(records, 100, 200, [120, 150, 170, 190])
+  assert.equal(zones[1], 100)
+  assert.equal(zones[0] + zones[2] + zones[3] + zones[4], 0)
 })
 
 test('computeHrZones 使用个人最大心率而非单次最大心率', () => {
