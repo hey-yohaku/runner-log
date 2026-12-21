@@ -6,7 +6,7 @@ import { cloudflare } from "@cloudflare/vite-plugin";
 
 export default defineConfig({
   plugins: [react(), tailwindcss(), cloudflare()],
-  base: './',
+  base: '/',
   build: {
     outDir: 'dist',
     chunkSizeWarningLimit: 900,

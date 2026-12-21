@@ -5,7 +5,7 @@
 - **技术栈**：Vite + React 18 + TypeScript + Tailwind CSS v4 + MapLibre GL JS + Recharts
 - **字体**：中文 `OPPO Sans 4.0`（自托管 WOFF2 分片），数字 `DINish`（https://fonts.playbeing.com/dinish/ ，自托管 WOFF2）
 - **数据源**：Garmin Connect Personal API 自动同步（或手动导入 `.fit` / `.gpx` / `.csv`、内置模拟数据）
-- **部署**：`npm run build` 后将 `dist/` 部署到任意静态托管（Vercel / Netlify / GitHub Pages / Cloudflare Pages）
+- **部署**：Cloudflare Workers Static Assets（官方 `cf` CLI，绑定 `run.atgavin.com`）
 
 ## 快速开始
 
@@ -69,9 +69,9 @@ npm run sync:data
 
 - 推送到 `main`、每天北京时间 06:00 定时、或手动触发时运行
 - 读取仓库 Secret `GARMIN_PERSONAL_API_KEY`（中国大陆区 Key，工作流默认 `GARMIN_REGION=cn`）同步最新跑步数据
-- 执行 `npm run build` 并自动部署到 GitHub Pages
+- 执行 `npm run build` 并通过 `cf deploy --prebuilt` 自动部署到 Cloudflare（`run.atgavin.com`）
 
-在 GitHub 仓库的 **Settings → Secrets and variables → Actions** 中添加 `GARMIN_PERSONAL_API_KEY` 即可；在 **Settings → Pages** 中确认 Source 为 **GitHub Actions**。
+在 GitHub 仓库的 **Settings → Secrets and variables → Actions** 中添加 `GARMIN_PERSONAL_API_KEY`、`CLOUDFLARE_API_TOKEN`、`CLOUDFLARE_ACCOUNT_ID` 即可。
 
 ## 页面模块（Bento Grid）
 
@@ -122,7 +122,7 @@ npm run build    # tsc -b && cf build，产物写入 .cloudflare/output/v1/
 npm run deploy   # 构建 + cf deploy --prebuilt
 ```
 
-- 配置文件：`cloudflare.config.ts`（Worker 名 `runner-log`、SPA 静态资源、自定义域名 `run.atgavin.com`、observability）
+- 配置文件：`cloudflare.config.ts`（Worker 名 `runner-log`、静态资源 + `404-page`、自定义域名 `run.atgavin.com`、observability）
 - Vite 插件：`vite.config.ts` 中的 `cloudflare()`（来自 `@cloudflare/vite-plugin`）
 - GitHub Actions 在同步 Garmin 数据并构建后自动执行 `cf deploy --prebuilt`，需要仓库 Secrets：`CLOUDFLARE_API_TOKEN`（Workers Scripts Write + Workers Routes Write）、`CLOUDFLARE_ACCOUNT_ID`
 - 线上地址：https://run.atgavin.com/
@@ -133,5 +133,5 @@ npm run deploy   # 构建 + cf deploy --prebuilt
 - `GARMIN_PERSONAL_API_KEY`：Garmin Personal API Key（GitHub Secret）
 - `GARMIN_REGION=cn`：使用中国区端点
 - `GARMIN_MAX_HR`（可选）：手动覆盖个人最大心率；默认优先读取 Garmin 账号的 `GET /biometric-service/heartRateZones/v2` 配置。`HR_RESERVE` 方法按 Garmin GRC 推荐的 59/74/84/88/95% 储备心率计算 Z1–Z5 边界（低于 Z1 下界不计入），其他方法使用 API 返回的 floors；失败时回退历史活动最高心率（兜底 185）
-- 手动修复历史数据：在 Actions 页面运行 **Sync Garmin & Deploy Pages** 时勾选 `force`，会重新下载全部活动的 FIT 文件并重算心率区间、分段爬升等字段
+- 手动修复历史数据：在 Actions 页面运行 **Sync Garmin & Deploy** 时勾选 `force`，会重新下载全部活动的 FIT 文件并重算心率区间、分段爬升等字段
 - 修改 Garmin 心率区间/最大心率后，需要触发一次 `force` 同步，才能按新配置重算全部历史活动的心率区间
