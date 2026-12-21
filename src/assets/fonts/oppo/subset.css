@@ -1,6 +1,5 @@
 /* OPPO Sans 4.0 — curated 400/600 subset for current UI + data corpus.
-   Full Unicode-range subsets are retained in index.css for regenerating this file;
-   any glyph outside this range falls back to the system CJK font. */
+   Regenerate with `npm run fonts:subset`; glyphs outside this range fall back to the system CJK font. */
 @font-face {
   font-family: "OPPO Sans 4.0";
   font-style: normal;
