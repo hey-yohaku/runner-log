@@ -1,4 +1,4 @@
-import { useEffect, useMemo } from 'react'
+import { useEffect, useMemo, useRef } from 'react'
 import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { X, Flame, Gauge, Heart, Mountain, Route, Timer, Footprints, Calendar } from 'lucide-react'
 import type { Activity } from '../../types/activity'
@@ -13,17 +13,49 @@ interface Props {
 }
 
 export default function ActivityDetailDrawer({ activity, theme, onClose }: Props) {
+  const panelRef = useRef<HTMLElement>(null)
+  const closeRef = useRef<HTMLButtonElement>(null)
+
   useEffect(() => {
     if (!activity) return
+    const previousFocus = document.activeElement as HTMLElement | null
+    const panel = panelRef.current
+    // 打开后把焦点移到关闭按钮，关闭时归还给触发行
+    closeRef.current?.focus()
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose()
+      if (e.key === 'Escape') {
+        e.stopPropagation()
+        onClose()
+        return
+      }
+      if (e.key === 'Tab' && panel) {
+        const nodes = panel.querySelectorAll<HTMLElement>(
+          'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
+        )
+        const focusable = Array.from(nodes).filter((el) => el.offsetParent !== null)
+        if (focusable.length === 0) {
+          e.preventDefault()
+          panel.focus()
+          return
+        }
+        const first = focusable[0]
+        const last = focusable[focusable.length - 1]
+        if (e.shiftKey && (document.activeElement === first || document.activeElement === panel)) {
+          e.preventDefault()
+          last.focus()
+        } else if (!e.shiftKey && document.activeElement === last) {
+          e.preventDefault()
+          first.focus()
+        }
+      }
     }
     document.addEventListener('keydown', onKey)
-    const prev = document.body.style.overflow
+    const prevOverflow = document.body.style.overflow
     document.body.style.overflow = 'hidden'
     return () => {
       document.removeEventListener('keydown', onKey)
-      document.body.style.overflow = prev
+      document.body.style.overflow = prevOverflow
+      if (previousFocus?.isConnected) previousFocus.focus()
     }
   }, [activity, onClose])
 
@@ -37,6 +69,10 @@ export default function ActivityDetailDrawer({ activity, theme, onClose }: Props
 
   if (!activity) return null
   const meta = TYPE_META[activity.type] ?? TYPE_META.easy
+  const place =
+    activity.location && activity.location !== activity.city && activity.location !== `${activity.city}市`
+      ? `${activity.city} · ${activity.location}`
+      : activity.city || activity.location
 
   const stats = [
     { icon: Route, label: '距离', value: fmtKm(activity.distanceKm, 2), unit: 'km' },
@@ -51,8 +87,16 @@ export default function ActivityDetailDrawer({ activity, theme, onClose }: Props
 
   return (
     <div className="fixed inset-0 z-50 flex justify-end">
-      <div className="absolute inset-0 bg-black/45 backdrop-blur-[2px]" onClick={onClose} />
-      <aside className="animate-slide-in relative flex h-full w-full flex-col border-l border-line bg-card shadow-2xl sm:max-w-[580px]">
+      <div className="animate-backdrop-in absolute inset-0 bg-black/45 backdrop-blur-[2px]" onClick={onClose} aria-hidden="true" />
+      <aside
+        ref={panelRef}
+        id="activity-detail-drawer"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="activity-drawer-title"
+        tabIndex={-1}
+        className="animate-slide-in relative flex h-full w-full flex-col border-l border-line bg-card shadow-2xl focus:outline-none sm:max-w-[580px]"
+      >
         {/* header */}
         <div className="flex items-start justify-between gap-3 border-b border-line px-5 py-4">
           <div className="min-w-0">
@@ -65,14 +109,16 @@ export default function ActivityDetailDrawer({ activity, theme, onClose }: Props
                 {fmtDate(activity.date)} · {weekdayCN(activity.date)} {fmtTime(activity.date)}
               </span>
             </div>
-            <h2 className="mt-2 truncate text-lg font-bold tracking-tight">{activity.name}</h2>
-            <div className="mt-0.5 text-[11px] text-muted">
-              {activity.city} · {activity.location}
-            </div>
+            <h2 id="activity-drawer-title" className="mt-2 truncate text-lg font-bold tracking-tight">
+              {activity.name}
+            </h2>
+            <div className="mt-0.5 text-[11px] text-muted">{place}</div>
           </div>
           <button
+            ref={closeRef}
+            type="button"
             onClick={onClose}
-            aria-label="关闭"
+            aria-label="关闭详情"
             className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-line text-muted transition-colors hover:text-fg"
           >
             <X size={16} />

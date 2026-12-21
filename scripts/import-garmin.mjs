@@ -19,6 +19,7 @@ function parseGpx(content, fileName) {
   const route = []
   const timestamps = []
   const hrs = []
+  const elevs = []
   let elevGain = 0
   let prevEle = null
   for (const seg of segs) {
@@ -32,6 +33,7 @@ function parseGpx(content, fileName) {
       const hr = Number(pt.extensions?.hr || pt.extensions?.['gpxtpx:TrackPointExtension']?.['gpxtpx:hr'] || 0)
       hrs.push(hr || 0)
       const ele = Number(pt.ele)
+      elevs.push(Number.isFinite(ele) ? ele : 0)
       if (Number.isFinite(ele)) {
         if (prevEle !== null && ele > prevEle) elevGain += ele - prevEle
         prevEle = ele
@@ -62,7 +64,7 @@ function parseGpx(content, fileName) {
     elevationGainM: elevGain,
     calories: Math.round(distanceKm * 65),
     route,
-    splits: buildSplits(route, timestamps, hrs),
+    splits: buildSplits(route, timestamps, hrs, elevs),
     note: '',
   }
 }

@@ -1,20 +1,22 @@
 import { lazy, Suspense, useCallback, useMemo, useState } from 'react'
 import Header from './components/layout/Header'
 import HeroMetricsCard from './components/bento/HeroMetricsCard'
-import RouteMapCard from './components/bento/RouteMapCard'
 import HeatmapCard from './components/bento/HeatmapCard'
 import LatestRunCard from './components/bento/LatestRunCard'
 import PersonalRecordsCard from './components/bento/PersonalRecordsCard'
-import VolumeChartCard from './components/bento/VolumeChartCard'
-import PaceHrTrendCard from './components/bento/PaceHrTrendCard'
 import HeartRateZonesCard from './components/bento/HeartRateZonesCard'
 import ActivityTableCard from './components/bento/ActivityTableCard'
+import { ChartSkeleton, DashboardSkeleton, RouteMapSkeleton } from './components/common/Skeletons'
 import { useActivities } from './hooks/useActivities'
 import { useTheme } from './hooks/useTheme'
 import type { Activity, YearFilter } from './types/activity'
 import { computePRs, filterByYear, getYears, longestStreak, summarize, weeklyVolume } from './utils/stats'
 
+// 地图与图表体积较大，按需拆包，避免阻塞首屏
 const ActivityDetailDrawer = lazy(() => import('./components/drawer/ActivityDetailDrawer'))
+const RouteMapCard = lazy(() => import('./components/bento/RouteMapCard'))
+const VolumeChartCard = lazy(() => import('./components/bento/VolumeChartCard'))
+const PaceHrTrendCard = lazy(() => import('./components/bento/PaceHrTrendCard'))
 
 export default function App() {
   const { activities, loading, error } = useActivities()
@@ -39,21 +41,19 @@ export default function App() {
   const streak = useMemo(() => longestStreak(activities), [activities])
   const recentWeeks = useMemo(() => weeklyVolume(activities, year).slice(-8), [activities, year])
 
-  if (loading) {
-    return (
-      <div className="flex min-h-screen items-center justify-center bg-canvas text-sm text-muted">
-        <div className="flex items-center gap-2">
-          <span className="h-3 w-3 animate-spin rounded-full border-2 border-accent border-t-transparent" />
-          正在加载跑步数据…
-        </div>
-      </div>
-    )
-  }
+  if (loading) return <DashboardSkeleton />
 
   if (error) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-canvas px-6 text-center text-sm text-muted">
-        数据加载失败：{error}
+      <div className="flex min-h-screen flex-col items-center justify-center gap-4 bg-canvas px-6 text-center text-sm text-muted">
+        <p>数据加载失败：{error}</p>
+        <button
+          type="button"
+          onClick={() => window.location.reload()}
+          className="rounded-lg border border-line bg-card px-4 py-1.5 text-xs font-semibold text-fg transition-colors hover:border-accent hover:text-accent"
+        >
+          重新加载
+        </button>
       </div>
     )
   }
@@ -65,14 +65,20 @@ export default function App() {
       <main className="mx-auto max-w-[1440px] px-4 py-5 md:px-6 md:py-6">
         <div className="grid grid-cols-12 gap-4">
           <HeroMetricsCard summary={summary} prevSummary={prevSummary} year={year} weekly={recentWeeks} />
-          <RouteMapCard activities={filtered} theme={theme} />
+          <Suspense fallback={<RouteMapSkeleton />}>
+            <RouteMapCard activities={filtered} theme={theme} />
+          </Suspense>
 
           <HeatmapCard activities={activities} year={heatYear} />
           <LatestRunCard activity={latest} onSelect={setSelected} />
           <PersonalRecordsCard prs={prs} longestStreak={streak} onSelect={setSelected} allActivities={activities} />
 
-          <VolumeChartCard activities={activities} year={year} />
-          <PaceHrTrendCard activities={activities} year={year} />
+          <Suspense fallback={<ChartSkeleton className="lg:col-span-5" />}>
+            <VolumeChartCard activities={activities} year={year} />
+          </Suspense>
+          <Suspense fallback={<ChartSkeleton className="lg:col-span-4" />}>
+            <PaceHrTrendCard activities={activities} year={year} />
+          </Suspense>
           <HeartRateZonesCard activities={filtered} />
 
           <ActivityTableCard activities={filtered} onSelect={setSelected} />

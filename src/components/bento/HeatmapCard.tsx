@@ -131,6 +131,8 @@ export default function HeatmapCard({ activities, year }: Props) {
                       return (
                         <button
                           key={day.date}
+                          type="button"
+                          tabIndex={-1}
                           className="aspect-square w-full rounded-[2px] transition-transform hover:scale-125 hover:ring-1 hover:ring-accent sm:rounded-[3px]"
                           style={{ background: LEVEL_COLORS[lvl], gridColumn: wi + 1, gridRow: di + 1 }}
                           onMouseEnter={(e) => {

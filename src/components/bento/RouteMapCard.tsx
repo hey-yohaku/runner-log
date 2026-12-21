@@ -35,20 +35,21 @@ function toGeo(acts: Activity[]): Geo {
 
 function boundsOf(acts: Activity[]): maplibregl.LngLatBounds | null {
   const b = new maplibregl.LngLatBounds()
-  let any = false
+  let hasPoint = false
   for (const a of acts) {
     for (const [lat, lng] of a.route || []) {
       b.extend([lng, lat])
-      any = true
+      hasPoint = true
     }
   }
-  return any ? b : null
+  return hasPoint ? b : null
 }
 
 export default function RouteMapCard({ activities, theme }: Props) {
   const containerRef = useRef<HTMLDivElement>(null)
   const mapRef = useRef<maplibregl.Map | null>(null)
   const [ready, setReady] = useState(false)
+  const [mapError, setMapError] = useState(false)
   const [city, setCity] = useState<string>(() => {
     const counts = new Map<string, number>()
     for (const a of activities) {
@@ -132,13 +133,19 @@ export default function RouteMapCard({ activities, theme }: Props) {
   // init map once
   useEffect(() => {
     if (!containerRef.current) return
-    const map = new maplibregl.Map({
-      container: containerRef.current,
-      style: theme === 'dark' ? DARK_STYLE : LIGHT_STYLE,
-      center: [121.47, 31.23],
-      zoom: 11,
-      attributionControl: false,
-    })
+    let map: maplibregl.Map
+    try {
+      map = new maplibregl.Map({
+        container: containerRef.current,
+        style: theme === 'dark' ? DARK_STYLE : LIGHT_STYLE,
+        center: [121.47, 31.23],
+        zoom: 11,
+        attributionControl: false,
+      })
+    } catch {
+      setMapError(true)
+      return
+    }
     mapRef.current = map
     map.addControl(new maplibregl.AttributionControl({ compact: true }), 'bottom-right')
     map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'bottom-right')
@@ -210,6 +217,12 @@ export default function RouteMapCard({ activities, theme }: Props) {
         <span className="num font-semibold text-fg">{fmtKm(visible.reduce((s, a) => s + a.distanceKm, 0), 0)}</span> km
       </div>
       <div ref={containerRef} className="h-[340px] w-full bg-subtle sm:h-[400px] lg:h-[452px]" />
+      {mapError && (
+        <div className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-2 bg-subtle px-6 text-center text-xs text-muted">
+          <p className="font-semibold text-fg">地图无法加载</p>
+          <p>当前浏览器不支持 WebGL，或地图资源加载失败。</p>
+        </div>
+      )}
     </section>
   )
 }

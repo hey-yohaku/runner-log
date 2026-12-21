@@ -9,7 +9,7 @@ interface Props {
   year: YearFilter
 }
 
-function ChartTooltip({ active, payload }: any) {
+function ChartTooltip({ active, payload }: { active?: boolean; payload?: { payload: TrendPoint }[] }) {
   if (!active || !payload?.length) return null
   const p: TrendPoint = payload[0].payload
   return (
@@ -45,6 +45,8 @@ export default function VolumeChartCard({ activities, year }: Props) {
           {(['month', 'week'] as const).map((m) => (
             <button
               key={m}
+              type="button"
+              aria-pressed={mode === m}
               onClick={() => setMode(m)}
               className={`rounded-md px-2.5 py-1 text-[11px] font-semibold transition-colors ${
                 mode === m ? 'bg-card text-fg shadow-sm' : 'text-muted hover:text-fg'

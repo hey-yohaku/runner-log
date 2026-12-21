@@ -121,7 +121,8 @@ export function monthlyVolume(activities: Activity[], year: YearFilter): TrendPo
 
 export function weeklyVolume(activities: Activity[], year: YearFilter): TrendPoint[] {
   const now = new Date()
-  const refEnd = year === 'all' ? now : new Date(year, 11, 31)
+  // 选定当前年份时以今天为终点，避免 1 月出现未来 10 周的空柱
+  const refEnd = year === 'all' || year === now.getFullYear() ? now : new Date(year, 11, 31)
   // Monday of current week
   const endMonday = new Date(refEnd)
   const dow = (endMonday.getDay() + 6) % 7

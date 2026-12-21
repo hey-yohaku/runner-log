@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import maplibregl from 'maplibre-gl'
 import 'maplibre-gl/dist/maplibre-gl.css'
 import type { Theme } from '../../hooks/useTheme'
@@ -15,17 +15,18 @@ interface Props {
 export default function SingleRouteMap({ route, theme }: Props) {
   const containerRef = useRef<HTMLDivElement>(null)
   const mapRef = useRef<maplibregl.Map | null>(null)
+  const [mapError, setMapError] = useState(false)
   const routeRef = useRef(route)
   routeRef.current = route
 
-  const geo = () => ({
-    type: 'FeatureCollection' as const,
+  const geo = (): GeoJSON.FeatureCollection<GeoJSON.LineString> => ({
+    type: 'FeatureCollection',
     features: [
       {
-        type: 'Feature' as const,
+        type: 'Feature',
         properties: {},
         geometry: {
-          type: 'LineString' as const,
+          type: 'LineString',
           coordinates: routeRef.current.map(([lat, lng]) => [lng, lat]),
         },
       },
@@ -35,9 +36,9 @@ export default function SingleRouteMap({ route, theme }: Props) {
   const fittedRef = useRef(false)
   const ensure = (map: maplibregl.Map) => {
     if (!map.getSource('single-route')) {
-      map.addSource('single-route', { type: 'geojson', data: geo() as any })
+      map.addSource('single-route', { type: 'geojson', data: geo() })
     } else {
-      ;(map.getSource('single-route') as maplibregl.GeoJSONSource).setData(geo() as any)
+      ;(map.getSource('single-route') as maplibregl.GeoJSONSource).setData(geo())
     }
     if (!map.getLayer('single-route-glow')) {
       map.addLayer({
@@ -72,14 +73,20 @@ export default function SingleRouteMap({ route, theme }: Props) {
 
   useEffect(() => {
     if (!containerRef.current || route.length < 2) return
-    const map = new maplibregl.Map({
-      container: containerRef.current,
-      style: theme === 'dark' ? DARK_STYLE : LIGHT_STYLE,
-      center: [route[0][1], route[0][0]],
-      zoom: 13,
-      attributionControl: false,
-      interactive: true,
-    })
+    let map: maplibregl.Map
+    try {
+      map = new maplibregl.Map({
+        container: containerRef.current,
+        style: theme === 'dark' ? DARK_STYLE : LIGHT_STYLE,
+        center: [route[0][1], route[0][0]],
+        zoom: 13,
+        attributionControl: false,
+        interactive: true,
+      })
+    } catch {
+      setMapError(true)
+      return
+    }
     mapRef.current = map
     map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'bottom-right')
     map.on('style.load', () => ensure(map))
@@ -106,6 +113,15 @@ export default function SingleRouteMap({ route, theme }: Props) {
     return (
       <div className="flex h-[220px] items-center justify-center rounded-xl border border-line bg-subtle text-xs text-muted">
         该记录没有 GPS 轨迹数据
+      </div>
+    )
+  }
+
+  if (mapError) {
+    return (
+      <div className="flex h-[220px] flex-col items-center justify-center gap-1.5 rounded-xl border border-line bg-subtle px-6 text-center text-xs text-muted">
+        <span className="font-semibold text-fg">地图无法加载</span>
+        <span>当前浏览器不支持 WebGL，或地图资源加载失败。</span>
       </div>
     )
   }

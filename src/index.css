@@ -93,6 +93,11 @@ html {
   scroll-behavior: smooth;
 }
 
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
 body {
   margin: 0;
   background-color: var(--bg-canvas);
@@ -180,7 +185,7 @@ body {
 @keyframes fade-in {
   from {
     opacity: 0;
-    transform: translateY(6px);
+    transform: translateY(4px);
   }
   to {
     opacity: 1;
@@ -188,7 +193,19 @@ body {
   }
 }
 .animate-fade-in {
-  animation: fade-in 0.35s ease both;
+  animation: fade-in 0.18s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes backdrop-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+.animate-backdrop-in {
+  animation: backdrop-in 0.22s ease-out both;
 }
 
 @keyframes slide-in {
@@ -200,5 +217,19 @@ body {
   }
 }
 .animate-slide-in {
-  animation: slide-in 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: slide-in 0.32s cubic-bezier(0.32, 0.72, 0, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

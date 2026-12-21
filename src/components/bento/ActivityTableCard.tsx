@@ -85,6 +85,7 @@ export default function ActivityTableCard({ activities, onSelect }: Props) {
                 setLimit(PAGE)
               }}
               placeholder="搜索名称 / 地点 / 日期…"
+              aria-label="搜索跑步记录"
               className="h-8 w-full rounded-lg border border-line bg-subtle pl-8 pr-3 text-xs outline-none placeholder:text-faint focus:border-accent sm:w-52"
             />
           </div>
@@ -92,6 +93,8 @@ export default function ActivityTableCard({ activities, onSelect }: Props) {
             {DIST_FILTERS.map((d) => (
               <button
                 key={d.key}
+                type="button"
+                aria-pressed={distKey === d.key}
                 onClick={() => {
                   setDistKey(d.key)
                   setLimit(PAGE)
@@ -109,6 +112,7 @@ export default function ActivityTableCard({ activities, onSelect }: Props) {
 
       <div className="mt-4 overflow-x-auto">
         <table className="w-full min-w-[760px] border-separate border-spacing-0 text-left">
+          <caption className="sr-only">跑步日志，按日期、距离、配速排序，点击行查看详情</caption>
           <thead>
             <tr>
               <th className="border-b border-line pb-2.5 pl-3 pr-3">
@@ -149,8 +153,19 @@ export default function ActivityTableCard({ activities, onSelect }: Props) {
               return (
                 <tr
                   key={a.id}
-                  onClick={() => onSelect(a)}
-                  className="group cursor-pointer [&:last-child>td]:border-b-0"
+                  tabIndex={0}
+                  onClick={(e) => {
+                    e.currentTarget.focus()
+                    onSelect(a)
+                  }}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault()
+                      onSelect(a)
+                    }
+                  }}
+                  aria-label={`查看 ${a.name} 详情`}
+                  className="group cursor-pointer [&:last-child>td]:border-b-0 focus-visible:outline-none focus-visible:[&>td]:bg-subtle"
                 >
                   <td className="rounded-l-lg border-b border-line/70 py-2.5 pl-3 pr-3 transition-colors group-hover:bg-subtle/80">
                     <div className="num text-xs font-semibold">{fmtDate(a.date)}</div>
@@ -194,6 +209,7 @@ export default function ActivityTableCard({ activities, onSelect }: Props) {
 
       {limit < filtered.length && (
         <button
+          type="button"
           onClick={() => setLimit((l) => l + PAGE)}
           className="mx-auto mt-4 inline-flex items-center gap-1 rounded-lg border border-line px-4 py-1.5 text-xs font-semibold text-muted transition-colors hover:border-accent hover:text-accent"
         >

@@ -155,12 +155,14 @@ export function detectCity(route) {
 export function buildSplits(route, timestamps, hrs, elevs) {
   const splits = []
   if (!timestamps || timestamps.length !== route.length) return splits
+  const ELEV_HYSTERESIS = 1.5 // 米：过滤气压/GPS 海拔抖动
   let km = 1
   let distAcc = 0
   let tStart = timestamps[0]
   let hrSum = 0
   let hrCnt = 0
   let elevGain = 0
+  let elevRef = elevs && Number.isFinite(elevs[0]) ? elevs[0] : null
   for (let i = 1; i < route.length; i++) {
     const seg = haversine(route[i - 1], route[i])
     distAcc += seg
@@ -168,9 +170,19 @@ export function buildSplits(route, timestamps, hrs, elevs) {
       hrSum += hrs[i]
       hrCnt++
     }
-    if (elevs && Number.isFinite(elevs[i]) && Number.isFinite(elevs[i - 1])) {
-      const d = elevs[i] - elevs[i - 1]
-      if (d > 0) elevGain += d
+    if (elevs && Number.isFinite(elevs[i])) {
+      const e = elevs[i]
+      if (elevRef === null) {
+        elevRef = e
+      } else {
+        const diff = e - elevRef
+        if (diff >= ELEV_HYSTERESIS) {
+          elevGain += diff
+          elevRef = e
+        } else if (diff <= -ELEV_HYSTERESIS) {
+          elevRef = e
+        }
+      }
     }
     while (distAcc >= km * 1000) {
       const elapsed = (new Date(timestamps[i]) - new Date(tStart)) / 1000
@@ -189,9 +201,29 @@ export function buildSplits(route, timestamps, hrs, elevs) {
       hrSum = 0
       hrCnt = 0
       elevGain = 0
+      if (elevs && Number.isFinite(elevs[i])) elevRef = elevs[i]
     }
   }
   return splits
+}
+
+/** 将每公里爬升按比例归一到 Garmin 统计的总爬升，避免分段累加虚高 */
+export function normalizeSplitElevation(splits, targetM) {
+  if (!splits || splits.length === 0) return splits || []
+  const target = Math.max(0, Math.round(Number(targetM) || 0))
+  const values = splits.map((sp) => Math.max(0, Number(sp.elevM) || 0))
+  const sum = values.reduce((a, b) => a + b, 0)
+  if (target === 0) return splits.map((sp) => ({ ...sp, elevM: 0 }))
+  if (sum <= 0) return splits
+  const raw = values.map((v) => (v / sum) * target)
+  const floors = raw.map((v) => Math.floor(v))
+  let remainder = target - floors.reduce((a, b) => a + b, 0)
+  const order = raw
+    .map((v, i) => ({ i, frac: v - Math.floor(v) }))
+    .sort((a, b) => b.frac - a.frac)
+  const result = [...floors]
+  for (let k = 0; k < order.length && remainder > 0; k++, remainder--) result[order[k].i] += 1
+  return splits.map((sp, i) => ({ ...sp, elevM: result[i] }))
 }
 
 export function inferType(name, distKm) {
@@ -206,7 +238,8 @@ export function inferType(name, distKm) {
 
 export function finalize(a) {
   const distKm = a.distanceKm || 0
-  const splits = a.splits || []
+  const elevationGainM = Math.round(a.elevationGainM || 0)
+  const splits = normalizeSplitElevation(a.splits || [], elevationGainM)
   const avgHr = a.avgHr || (splits.length ? Math.round(splits.reduce((s, x) => s + (x.hr || 0), 0) / splits.length) : 0)
   const route = decimate(a.route || [])
   return {
@@ -225,7 +258,7 @@ export function finalize(a) {
     avgHr: Math.round(avgHr),
     maxHr: Math.round(a.maxHr || avgHr + 18),
     avgCadence: Math.round(a.avgCadence || 174),
-    elevationGainM: Math.round(a.elevationGainM || 0),
+    elevationGainM,
     calories: Math.round(a.calories || distKm * 65),
     route,
     splits,

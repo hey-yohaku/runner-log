@@ -4,6 +4,7 @@ import {
   extractCityFromLocation,
   inferType,
   buildSplits,
+  normalizeSplitElevation,
   finalize,
 } from './garmin-common.mjs'
 import { computeHrZones } from './sync-garmin-api.mjs'
@@ -75,4 +76,17 @@ test('computeHrZones 使用个人最大心率而非单次最大心率', () => {
   assert.equal(zones[2], 100)
   assert.equal(zones[3], 0)
   assert.equal(zones[4], 0)
+})
+
+
+test('normalizeSplitElevation 把分段爬升归一到活动总爬升', () => {
+  const splits = [
+    { km: 1, paceSec: 300, hr: 140, elevM: 30 },
+    { km: 2, paceSec: 310, hr: 145, elevM: 60 },
+    { km: 3, paceSec: 320, hr: 150, elevM: 30 },
+  ]
+  const out = normalizeSplitElevation(splits, 25)
+  assert.equal(out.reduce((s, x) => s + x.elevM, 0), 25)
+  assert.deepEqual(out.map((x) => x.elevM), [6, 13, 6])
+  assert.deepEqual(normalizeSplitElevation(splits, 0).map((x) => x.elevM), [0, 0, 0])
 })

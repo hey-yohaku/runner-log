@@ -17,51 +17,55 @@ export default function LatestRunCard({ activity, onSelect }: Props) {
     )
   }
   return (
-    <section
-      onClick={() => onSelect(activity)}
-      className="card group col-span-12 flex cursor-pointer flex-col p-5 transition-colors hover:border-accent md:col-span-6 lg:col-span-3"
-    >
-      <div className="flex items-center justify-between">
-        <h2 className="card-title">最近一次跑步</h2>
-        <ArrowUpRight size={15} className="text-muted transition-colors group-hover:text-accent" />
-      </div>
-
-      <div className="mt-3 flex-1 rounded-xl border border-line bg-subtle/60 p-2">
-        <MiniRouteSvg route={activity.route} className="h-[96px] w-full" strokeWidth={2.4} showEndpoints />
-      </div>
-
-      <div className="mt-3">
-        <div className="truncate text-sm font-semibold">{activity.name}</div>
-        <div className="num mt-0.5 text-[11px] text-muted">
-          {fmtDate(activity.date)} · {weekdayCN(activity.date)} {fmtTime(activity.date)}
+    <section className="card group col-span-12 flex flex-col p-5 transition-colors hover:border-accent md:col-span-6 lg:col-span-3">
+      <button
+        type="button"
+        onClick={() => onSelect(activity)}
+        aria-label={`查看最近一次跑步：${activity.name}`}
+        className="flex w-full flex-1 flex-col text-left focus-visible:outline-none"
+      >
+        <div className="flex items-center justify-between">
+          <h2 className="card-title">最近一次跑步</h2>
+          <ArrowUpRight size={15} className="text-muted transition-colors group-hover:text-accent" />
         </div>
-      </div>
 
-      <div className="mt-3 flex items-baseline gap-1.5">
-        <span className="num text-3xl font-bold leading-none">{fmtKm(activity.distanceKm, 2)}</span>
-        <span className="text-xs font-semibold text-muted">KM</span>
-      </div>
+        <div className="mt-3 flex-1 rounded-xl border border-line bg-subtle/60 p-2">
+          <MiniRouteSvg route={activity.route} className="h-[96px] w-full" strokeWidth={2.4} showEndpoints />
+        </div>
 
-      <div className="mt-4 grid grid-cols-3 gap-2 border-t border-line pt-3">
-        <div>
-          <div className="flex items-center gap-1 text-[10px] text-muted">
-            <Timer size={10} /> 配速
+        <div className="mt-3">
+          <div className="truncate text-sm font-semibold">{activity.name}</div>
+          <div className="num mt-0.5 text-[11px] text-muted">
+            {fmtDate(activity.date)} · {weekdayCN(activity.date)} {fmtTime(activity.date)}
           </div>
-          <div className="num mt-1 text-xs font-bold">{fmtPace(activity.paceSecPerKm)}</div>
         </div>
-        <div>
-          <div className="flex items-center gap-1 text-[10px] text-muted">
-            <Heart size={10} /> 心率
+
+        <div className="mt-3 flex items-baseline gap-1.5">
+          <span className="num text-3xl font-bold leading-none">{fmtKm(activity.distanceKm, 2)}</span>
+          <span className="text-xs font-semibold text-muted">KM</span>
+        </div>
+
+        <div className="mt-4 grid grid-cols-3 gap-2 border-t border-line pt-3">
+          <div>
+            <div className="flex items-center gap-1 text-[10px] text-muted">
+              <Timer size={10} /> 配速
+            </div>
+            <div className="num mt-1 text-xs font-bold">{fmtPace(activity.paceSecPerKm)}</div>
           </div>
-          <div className="num mt-1 text-xs font-bold">{activity.avgHr || '--'}</div>
-        </div>
-        <div>
-          <div className="flex items-center gap-1 text-[10px] text-muted">
-            <Footprints size={10} /> 步频
+          <div>
+            <div className="flex items-center gap-1 text-[10px] text-muted">
+              <Heart size={10} /> 心率
+            </div>
+            <div className="num mt-1 text-xs font-bold">{activity.avgHr || '--'}</div>
           </div>
-          <div className="num mt-1 text-xs font-bold">{activity.avgCadence || '--'}</div>
+          <div>
+            <div className="flex items-center gap-1 text-[10px] text-muted">
+              <Footprints size={10} /> 步频
+            </div>
+            <div className="num mt-1 text-xs font-bold">{activity.avgCadence || '--'}</div>
+          </div>
         </div>
-      </div>
+      </button>
     </section>
   )
 }

@@ -9,7 +9,7 @@ interface Props {
   year: YearFilter
 }
 
-function ChartTooltip({ active, payload }: any) {
+function ChartTooltip({ active, payload }: { active?: boolean; payload?: { payload: TrendPoint }[] }) {
   if (!active || !payload?.length) return null
   const p: TrendPoint = payload[0].payload
   return (
