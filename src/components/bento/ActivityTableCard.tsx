@@ -167,7 +167,7 @@ export default function ActivityTableCard({ activities, onSelect }: Props) {
                 <div className="num mt-1 flex flex-wrap items-center gap-x-1.5 text-[11px] text-muted">
                   <span>{fmtDate(a.date)}</span>
                   <span aria-hidden="true">·</span>
-                  <span>{fmtPace(a.paceSecPerKm)}/km</span>
+                  <span>{a.paceSecPerKm > 0 ? `${fmtPace(a.paceSecPerKm)}/km` : '--'}</span>
                   <span aria-hidden="true">·</span>
                   <span>{a.avgHr ? `${a.avgHr} bpm` : '--'}</span>
                 </div>

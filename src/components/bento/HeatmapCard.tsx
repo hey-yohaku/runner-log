@@ -209,17 +209,25 @@ export default function HeatmapCard({ activities, year }: Props) {
                       else showTipAtPoint(day, window.innerWidth / 2, 120)
                       return
                     }
-                    let col = 0
-                    let row = 0
-                    if (tip) {
-                      for (let c = 0; c < len; c++) {
-                        const r = block.weeks[c]?.findIndex((d) => d?.date === tip.day.date) ?? -1
-                        if (r >= 0) {
-                          col = c
-                          row = r
-                          break
-                        }
+                    let col = -1
+                    let row = -1
+                    for (let c = 0; c < len; c++) {
+                      const r = block.weeks[c]?.findIndex((d) => d?.date === tip.day.date) ?? -1
+                      if (r >= 0) {
+                        col = c
+                        row = r
+                        break
                       }
+                    }
+                    if (col < 0) {
+                      // 当前 tip 不在本块（如移动端跨半年块切换焦点），落到本块首/尾有效日
+                      const flat = block.weeks.flat().filter((d): d is HeatDay => !!d)
+                      const day = e.key === 'End' ? flat[flat.length - 1] : flat[0]
+                      if (!day) return
+                      const el = e.currentTarget.querySelector<HTMLElement>(`[data-heat-date="${day.date}"]`)
+                      if (el) showTipAtEl(day, el)
+                      else showTipAtPoint(day, window.innerWidth / 2, 120)
+                      return
                     }
                     let nextCol = col
                     let nextRow = row
@@ -312,7 +320,7 @@ export default function HeatmapCard({ activities, year }: Props) {
           <div className="num font-semibold">{tip.day.date}</div>
           {tip.day.km > 0 ? (
             <div className="mt-0.5 opacity-80">
-              {fmtKm(tip.day.km, 1)} km · {fmtPace(tip.day.paceSec)}/km
+              {fmtKm(tip.day.km, 1)} km{tip.day.paceSec > 0 ? ` · ${fmtPace(tip.day.paceSec)}/km` : ''}
             </div>
           ) : (
             <div className="mt-0.5 opacity-60">休息日</div>
