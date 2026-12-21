@@ -8,7 +8,7 @@ export default defineConfig({
 			enabled: true,
 		},
 		assets: {
-			notFoundHandling: "single-page-application",
+			notFoundHandling: "404-page",
 		},
 		domains: [
 			"run.atgavin.com",

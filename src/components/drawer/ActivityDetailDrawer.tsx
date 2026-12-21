@@ -218,6 +218,14 @@ export default function ActivityDetailDrawer({ activity, theme, onClose }: Props
           </div>
 
           {/* hr zones */}
+          {hrZoneTotal === 0 && (activity.hrZones?.length || 0) > 0 && (
+            <div className="mt-5">
+              <h3 className="card-label mb-2">心率区间分布</h3>
+              <div className="rounded-xl border border-line bg-subtle/60 px-4 py-3 text-[11px] text-muted">
+                本次心率全程低于 Z1 下界（134 bpm），未计入心率区间。
+              </div>
+            </div>
+          )}
           {hrZoneTotal > 0 && (
             <div className="mt-5">
               <div className="mb-2 flex items-center justify-between">

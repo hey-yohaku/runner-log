@@ -117,7 +117,7 @@ export function DashboardSkeleton() {
 
           {/* Charts + HR */}
           <ChartSkeleton className="lg:col-span-5" />
-          <ChartSkeleton className="lg:col-span-4" />
+          <ChartSkeleton className="md:col-span-6 lg:col-span-4" />
           <section className="card col-span-12 flex min-h-[300px] flex-col p-5 md:col-span-6 lg:col-span-3" aria-hidden>
             <Bar className="h-3 w-24 animate-pulse" />
             <div className="mt-5 flex-1 space-y-4">

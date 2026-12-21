@@ -79,11 +79,16 @@ export default function HeatmapCard({ activities, year }: Props) {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') setTip(null)
     }
+    const onScroll = () => setTip(null)
     document.addEventListener('pointerdown', onDown)
     document.addEventListener('keydown', onKey)
+    window.addEventListener('scroll', onScroll, { passive: true })
+    window.addEventListener('resize', onScroll)
     return () => {
       document.removeEventListener('pointerdown', onDown)
       document.removeEventListener('keydown', onKey)
+      window.removeEventListener('scroll', onScroll)
+      window.removeEventListener('resize', onScroll)
     }
   }, [tip])
 
@@ -111,9 +116,9 @@ export default function HeatmapCard({ activities, year }: Props) {
     for (const d of weeks.flat()) {
       if (d && d.km > maxDay) maxDay = d.km
     }
-    const activeWeeks = Math.max(1, new Set(weeks.flat().filter((d): d is HeatDay => !!d && d.km > 0).map((d) => d.date.slice(0, 7))).size)
+    const activeMonths = Math.max(1, new Set(weeks.flat().filter((d): d is HeatDay => !!d && d.km > 0).map((d) => d.date.slice(0, 7))).size)
     const totalKm = weeks.flat().reduce((s, d) => s + (d?.km || 0), 0)
-    return { monthKm, monthCount, maxDay, avgPerMonth: totalKm / activeWeeks, focusMonth, isCurrentYear }
+    return { monthKm, monthCount, maxDay, avgPerMonth: totalKm / activeMonths, focusMonth, isCurrentYear }
   }, [activities, year, weeks])
   const monthPrefix = stats.isCurrentYear ? '本月' : `${stats.focusMonth + 1}月`
 

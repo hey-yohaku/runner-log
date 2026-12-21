@@ -14,6 +14,8 @@ export function useActivities() {
     fetch(`${import.meta.env.BASE_URL}data/activities.json`)
       .then((r) => {
         if (!r.ok) throw new Error(`HTTP ${r.status}`)
+        const type = r.headers.get('content-type') || ''
+        if (!type.includes('json')) throw new Error('数据格式错误（返回的不是 JSON）')
         return r.json()
       })
       .then((data: Activity[]) => {

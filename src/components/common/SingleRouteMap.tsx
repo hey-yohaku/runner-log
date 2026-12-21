@@ -88,12 +88,26 @@ export default function SingleRouteMap({ route, theme }: Props) {
       return
     }
     mapRef.current = map
+    map.addControl(new maplibregl.AttributionControl({ compact: true }), 'bottom-right')
     map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'bottom-right')
-    map.on('style.load', () => ensure(map))
+    let styleLoaded = false
+    const styleTimeout = window.setTimeout(() => {
+      if (!styleLoaded) setMapError(true)
+    }, 10000)
+    map.on('style.load', () => {
+      styleLoaded = true
+      window.clearTimeout(styleTimeout)
+      setMapError(false)
+      ensure(map)
+    })
+    map.on('error', () => {
+      if (!styleLoaded) setMapError(true)
+    })
     map.on('idle', () => {
       if (!map.getSource('single-route')) ensure(map)
     })
     return () => {
+      window.clearTimeout(styleTimeout)
       map.remove()
       mapRef.current = null
     }
