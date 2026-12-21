@@ -7,7 +7,7 @@ import {
   normalizeSplitElevation,
   finalize,
 } from './garmin-common.mjs'
-import { computeHrZones, extractZoneThresholds, fetchGarminHrZoneConfig } from './sync-garmin-api.mjs'
+import { computeHrZones, computeHrReserveFloors, extractZoneThresholds, fetchGarminHrZoneConfig } from './sync-garmin-api.mjs'
 
 test('extractCityFromLocation 从 Garmin locationName 提取城市', () => {
   assert.equal(extractCityFromLocation('运城市'), '运城')
@@ -78,6 +78,26 @@ test('extractZoneThresholds 从 Garmin 心率区间配置提取 Z1-Z5 分界', (
   assert.deepEqual(thresholds, [120, 140, 160, 180])
   assert.equal(extractZoneThresholds({ zone2Floor: 120, zone3Floor: 120 }), null)
   assert.equal(extractZoneThresholds(null), null)
+})
+
+test('computeHrReserveFloors 按 Garmin GRC 储备心率百分比计算边界', () => {
+  const floors = computeHrReserveFloors({
+    trainingMethod: 'HR_RESERVE',
+    maxHeartRateUsed: 197,
+    restingHeartRateUsed: 43,
+  })
+  assert.deepEqual(floors, [134, 157, 172, 179, 189])
+  assert.equal(computeHrReserveFloors({ trainingMethod: 'HR_MAX', maxHeartRateUsed: 197, restingHeartRateUsed: 43 }), null)
+})
+
+test('computeHrZones 不计入低于 Z1 下界的采样点', () => {
+  const records = Array.from({ length: 100 }, (_, i) => ({
+    timestamp: new Date(Date.UTC(2026, 0, 1, 0, 0, i)).toISOString(),
+    heart_rate: i < 20 ? 120 : i < 60 ? 140 : 160,
+  }))
+  const zones = computeHrZones(records, 100, 197, [157, 172, 179, 189], 134)
+  // 20s 低于 134 不计入；40s 140 为 Z1；40s 160 为 Z2
+  assert.deepEqual(zones, [40, 40, 0, 0, 0])
 })
 
 test('fetchGarminHrZoneConfig 优先 RUNNING，其次 DEFAULT', async () => {

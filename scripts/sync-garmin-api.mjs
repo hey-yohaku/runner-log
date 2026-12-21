@@ -270,11 +270,32 @@ export function extractFitFromZip(buf) {
 }
 
 /* ---------------- metrics ---------------- */
+/** Garmin GRC 推荐的储备心率区间百分比：Z1 59% / Z2 74% / Z3 84% / Z4 88% / Z5 95% */
+export const GARMIN_HRR_ZONE_PERCENTAGES = [0.59, 0.74, 0.84, 0.88, 0.95]
+
 /** 从 Garmin HeartRateZonesDTO 中提取 Z1-Z5 分界（zone2Floor..zone5Floor） */
 export function extractZoneThresholds(config) {
   if (!config) return null
   const floors = ['zone2Floor', 'zone3Floor', 'zone4Floor', 'zone5Floor'].map((k) => Number(config[k]))
   if (!floors.every((n) => Number.isFinite(n) && n > 0)) return null
+  for (let i = 1; i < floors.length; i++) {
+    if (floors[i] <= floors[i - 1]) return null
+  }
+  return floors
+}
+
+/**
+ * 按 Garmin GRC 推荐的储备心率百分比计算 Z1-Z5 下界（含 Z1 下界）
+ * 仅在 trainingMethod=HR_RESERVE 且 max/resting HR 有效时返回 5 个边界值
+ */
+export function computeHrReserveFloors(config) {
+  if (!config) return null
+  if (String(config.trainingMethod || '').toUpperCase() !== 'HR_RESERVE') return null
+  const maxHr = Number(config.maxHeartRateUsed)
+  const restHr = Number(config.restingHeartRateUsed)
+  if (!(maxHr > restHr && restHr > 0)) return null
+  const hrr = maxHr - restHr
+  const floors = GARMIN_HRR_ZONE_PERCENTAGES.map((p) => Math.round(restHr + hrr * p))
   for (let i = 1; i < floors.length; i++) {
     if (floors[i] <= floors[i - 1]) return null
   }
@@ -289,19 +310,22 @@ export async function fetchGarminHrZoneConfig(token, request = apiRequest) {
   return data.find((z) => sport(z) === 'RUNNING') || data.find((z) => sport(z) === 'DEFAULT') || data[0] || null
 }
 
-export function computeHrZones(records, durationSec, maxHr, customThresholds = null) {
+export function computeHrZones(records, durationSec, maxHr, customThresholds = null, zone1Floor = 0) {
   const mhr = maxHr > 0 ? maxHr : 185
   const thresholds =
     Array.isArray(customThresholds) && customThresholds.length === 4 && customThresholds.every(Number.isFinite)
       ? customThresholds
       : [0.6, 0.7, 0.8, 0.9].map((p) => mhr * p)
+  const minHr = Number(zone1Floor) > 0 ? Number(zone1Floor) : 0
   const totals = [0, 0, 0, 0, 0]
-  let any = false
+  let anyHr = false
   for (let i = 0; i < records.length; i++) {
     const r = records[i]
     const hr = Number(r.heart_rate) || 0
     if (hr <= 0) continue
-    any = true
+    anyHr = true
+    // 低于 Z1 下界的采样点不计入任何区间
+    if (minHr > 0 && hr < minHr) continue
     let dt = 1
     if (r.timestamp && records[i + 1]?.timestamp) {
       const diff = (new Date(records[i + 1].timestamp) - new Date(r.timestamp)) / 1000
@@ -316,7 +340,7 @@ export function computeHrZones(records, durationSec, maxHr, customThresholds = n
     }
     totals[z] += dt
   }
-  if (!any) {
+  if (!anyHr) {
     const d = durationSec || 0
     return [0.05, 0.25, 0.45, 0.2, 0.05].map((p) => Math.round(d * p))
   }
@@ -336,7 +360,7 @@ function toLocalIso(value) {
 }
 
 /* ---------------- build activity ---------------- */
-async function buildActivityFromGarmin(item, token, personalMaxHr = 185, zoneThresholds = null) {
+async function buildActivityFromGarmin(item, token, personalMaxHr = 185, zoneThresholds = null, zone1Floor = 0) {
   const activityId = item.activityId
   let fitData = null
   try {
@@ -379,7 +403,7 @@ async function buildActivityFromGarmin(item, token, personalMaxHr = 185, zoneThr
   const elev = item.elevationGain ?? item.totalAscent ?? s.total_ascent ?? 0
   const calories = item.calories || s.total_calories || 0
   const date = toLocalIso(item.startTimeLocal || item.startTimeGMT || s.start_time)
-  const hrZones = computeHrZones(records, durationSec, personalMaxHr, zoneThresholds)
+  const hrZones = computeHrZones(records, durationSec, personalMaxHr, zoneThresholds, zone1Floor)
 
   const raw = {
     id: `garmin-${activityId}`,
@@ -481,10 +505,28 @@ async function main() {
   const garminMaxHr = Number(garminHrConfig?.maxHeartRateUsed) || 0
   const personalMaxHr =
     envMaxHr || garminMaxHr || Math.max(0, ...items.map((it) => Number(it.maxHR) || 0)) || 185
-  const garminThresholds = envMaxHr ? null : extractZoneThresholds(garminHrConfig)
+
+  // HR_RESERVE 按 Garmin GRC 推荐百分比（59/74/84/88/95% HRR）计算边界；其他方法使用 API floors
+  const hrrFloors = envMaxHr ? null : computeHrReserveFloors(garminHrConfig)
+  let garminThresholds = null
+  let zone1Floor = 0
+  if (!envMaxHr) {
+    if (hrrFloors) {
+      zone1Floor = hrrFloors[0]
+      garminThresholds = hrrFloors.slice(1)
+    } else if (garminHrConfig) {
+      garminThresholds = extractZoneThresholds(garminHrConfig)
+      zone1Floor = Number(garminHrConfig.zone1Floor) || 0
+    }
+  }
+  const boundaryNote = hrrFloors
+    ? ` · 区间边界：${hrrFloors.join('/')} bpm（HR_RESERVE 59/74/84/88/95%，低于 Z1 不计入）`
+    : garminThresholds
+      ? ` · 区间边界：${garminThresholds.join('/')} bpm${zone1Floor ? `（Z1 下界 ${zone1Floor}，低于 Z1 不计入）` : ''}`
+      : ' · 区间边界：最大心率 × 60/70/80/90%'
   console.log(
     `个人最大心率（用于心率区间）：${personalMaxHr} bpm（来源：${envMaxHr ? 'GARMIN_MAX_HR' : garminMaxHr ? 'Garmin 账号配置' : '历史活动最高值'}）` +
-      (garminThresholds ? ` · 区间边界：${garminThresholds.join('/')} bpm` : ' · 区间边界：最大心率 × 60/70/80/90%'),
+      boundaryNote,
   )
 
   console.log(`\n共 ${items.length} 条活动：已有 ${skipped} 条，待同步 ${toSync.length} 条`)
@@ -494,7 +536,7 @@ async function main() {
     const it = toSync[i]
     const label = `[${i + 1}/${toSync.length}] ${it.startTimeLocal || it.startTimeGMT || ''} ${it.activityName || it.activityId}`
     try {
-      const act = await buildActivityFromGarmin(it, token, personalMaxHr, garminThresholds)
+      const act = await buildActivityFromGarmin(it, token, personalMaxHr, garminThresholds, zone1Floor)
       byId.set(act.id, act)
       ok++
       console.log(`✓ ${label} → ${act.distanceKm.toFixed(2)} km${act.city !== '未知' ? ` · ${act.city}` : ''}`)
