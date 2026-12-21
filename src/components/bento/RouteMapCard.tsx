@@ -85,6 +85,7 @@ export default function RouteMapCard({ activities, theme }: Props) {
   )
 
   const geo = useMemo(() => toGeo(visible), [visible])
+  const visibleKm = useMemo(() => visible.reduce((s, a) => s + a.distanceKm, 0), [visible])
   const geoRef = useRef(geo)
   geoRef.current = geo
   const visibleRef = useRef(visible)
@@ -202,7 +203,7 @@ export default function RouteMapCard({ activities, theme }: Props) {
   }, [city, ready, activities])
 
   return (
-    <section className="card relative col-span-12 overflow-hidden lg:col-span-7">
+    <section className="card relative col-span-12 overflow-hidden lg:col-span-7" aria-label="跑步路线地图">
       <div className="absolute left-3 top-3 z-20">
         <SelectMenu
           value={city}
@@ -212,9 +213,22 @@ export default function RouteMapCard({ activities, theme }: Props) {
           buttonClassName="min-w-[72px] justify-between rounded-full border border-line bg-card/90 px-2.5 py-1.5 text-[11px] font-semibold text-fg backdrop-blur-md hover:border-line-strong"
         />
       </div>
-      <div className="absolute right-3 top-3 z-10 hidden rounded-full border border-line bg-card/85 px-3 py-1.5 text-[11px] font-medium text-muted backdrop-blur-md sm:block">
-        <span className="num font-semibold text-fg">{visible.length}</span> 条轨迹 ·{' '}
-        <span className="num font-semibold text-fg">{fmtKm(visible.reduce((s, a) => s + a.distanceKm, 0), 0)}</span> km
+      <div
+        className="absolute right-3 top-3 z-10 max-w-[62%] truncate rounded-full border border-line bg-card/85 px-3 py-1.5 text-[11px] font-medium text-muted backdrop-blur-md"
+        title={city === '全部' ? `全部 ${activities.length} 条轨迹` : `${city}：当前筛选 ${visible.length} / ${activities.length} 条轨迹`}
+      >
+        {city === '全部' ? (
+          <>
+            <span className="num font-semibold text-fg">{visible.length}</span> 条轨迹 ·{' '}
+            <span className="num font-semibold text-fg">{fmtKm(visibleKm, 0)}</span> km
+          </>
+        ) : (
+          <>
+            {city} · <span className="num font-semibold text-fg">{visible.length}</span>
+            {visible.length !== activities.length && <>/<span className="num text-fg">{activities.length}</span></>} 条 ·{' '}
+            <span className="num font-semibold text-fg">{fmtKm(visibleKm, 0)}</span> km
+          </>
+        )}
       </div>
       <div ref={containerRef} className="h-[340px] w-full bg-subtle sm:h-[400px] lg:h-[452px]" />
       {mapError && (

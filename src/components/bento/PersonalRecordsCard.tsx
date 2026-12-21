@@ -28,8 +28,8 @@ export default function PersonalRecordsCard({ prs, longestStreak, onSelect, allA
             className="group flex items-center justify-between gap-2 py-2.5 text-left first:pt-1"
           >
             <div className="min-w-0">
-              <div className="text-xs font-semibold text-fg group-hover:text-accent">{pr.label}</div>
-              <div className="num mt-0.5 text-[10px] text-muted">
+              <div className="text-xs font-semibold text-fg group-hover:text-accent-text">{pr.label}</div>
+              <div className="num mt-0.5 text-[11px] text-muted">
                 {fmtDate(pr.date)} · {fmtPace(pr.paceSec)}/km
               </div>
             </div>
@@ -45,7 +45,7 @@ export default function PersonalRecordsCard({ prs, longestStreak, onSelect, allA
         ))}
         <div className="flex items-center justify-between py-2.5">
           <div className="text-xs font-semibold">最长连续打卡</div>
-          <div className="num text-sm font-bold text-accent">{longestStreak} 天</div>
+          <div className="num text-sm font-bold text-accent-text">{longestStreak} 天</div>
         </div>
       </div>
     </section>

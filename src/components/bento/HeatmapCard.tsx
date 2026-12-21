@@ -47,18 +47,34 @@ export default function HeatmapCard({ activities, year }: Props) {
 
   const totalDays = weeks.flat().filter((d): d is HeatDay => !!d && d.km > 0).length
 
-  const showTipAt = (el: HTMLElement, day: HeatDay) => {
-    const rect = el.getBoundingClientRect()
+  const showTipAtPoint = (day: HeatDay, clientX: number, clientY: number) => {
     const half = 84
-    const x = Math.min(Math.max(rect.left + rect.width / 2, half), window.innerWidth - half)
-    const y = Math.max(rect.top - 8, 48)
+    const x = Math.min(Math.max(clientX, half), window.innerWidth - half)
+    const y = Math.max(clientY - 8, 48)
     setTip({ x, y, day })
   }
+
+  const showTipAtEl = (day: HeatDay, el: HTMLElement) => {
+    const rect = el.getBoundingClientRect()
+    showTipAtPoint(day, rect.left + rect.width / 2, rect.top + 4)
+  }
+
+  const dayFromPointer = (e: React.PointerEvent<HTMLDivElement>, blockWeeks: (HeatDay | null)[][]) => {
+    const rect = e.currentTarget.getBoundingClientRect()
+    const len = blockWeeks.length
+    const col = Math.min(len - 1, Math.max(0, Math.floor(((e.clientX - rect.left) / rect.width) * len)))
+    const row = Math.min(6, Math.max(0, Math.floor(((e.clientY - rect.top) / rect.height) * 7)))
+    return blockWeeks[col]?.[row] ?? null
+  }
+
+  useEffect(() => {
+    setTip(null)
+  }, [year])
 
   useEffect(() => {
     if (!tip) return
     const onDown = (e: PointerEvent) => {
-      if (!(e.target as Element).closest('[data-heat-cell]')) setTip(null)
+      if (!(e.target as Element).closest('[data-heat-surface]')) setTip(null)
     }
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') setTip(null)
@@ -110,7 +126,7 @@ export default function HeatmapCard({ activities, year }: Props) {
             {year} · 累计出勤 <span className="num font-semibold text-fg">{totalDays}</span> 天
           </p>
         </div>
-        <div className="flex items-center gap-1.5 text-[10px] text-muted">
+        <div className="flex items-center gap-1.5 text-[11px] text-muted">
           <span>少</span>
           {LEVEL_COLORS.map((c, i) => (
             <span key={i} className="h-2.5 w-2.5 rounded-[3px]" style={{ background: c }} />
@@ -126,13 +142,13 @@ export default function HeatmapCard({ activities, year }: Props) {
           return (
             <div key={bi} className="w-full">
               {/* month labels */}
-              <div className="relative mb-1.5 ml-6 h-3 sm:ml-7">
+              <div className="relative mb-1.5 ml-6 h-4 sm:ml-7">
                 {blockLabels.map((m) => {
                   const pct = ((m.index - block.offset) / len) * 100
                   return (
                     <span
                       key={`${bi}-${m.index}-${m.label}`}
-                      className="absolute whitespace-nowrap text-[9px] font-medium text-muted sm:text-[10px]"
+                      className="absolute whitespace-nowrap text-[11px] font-medium text-muted"
                       style={pct > 85 ? { right: 0 } : { left: `${pct}%` }}
                     >
                       {m.label}
@@ -141,40 +157,111 @@ export default function HeatmapCard({ activities, year }: Props) {
                 })}
               </div>
               <div className="flex gap-1 sm:gap-1.5">
-                <div className="flex w-4 flex-col justify-between py-0.5 text-[8px] leading-none text-faint sm:w-5 sm:text-[9px]">
+                <div className="flex w-4 flex-col justify-between py-0.5 text-[11px] leading-none text-faint sm:w-5" aria-hidden="true">
                   <span>一</span>
                   <span>三</span>
                   <span>五</span>
                   <span>日</span>
                 </div>
                 <div
-                  className="grid flex-1 gap-[2px] sm:gap-[3px]"
+                  role="group"
+                  tabIndex={0}
+                  data-heat-surface
+                  aria-label={`${year} 年跑步热力图${blocks.length > 1 ? `（${bi + 1}/${blocks.length}）` : ''}，共 ${totalDays} 天有跑步，方向键查看单日`}
+                  className="grid flex-1 touch-pan-y gap-[2px] rounded-sm focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent sm:gap-[3px]"
                   style={{ gridTemplateColumns: `repeat(${len}, minmax(0, 1fr))`, gridTemplateRows: 'repeat(7, minmax(0, 1fr))' }}
+                  onPointerMove={(e) => {
+                    if (e.pointerType !== 'mouse') return
+                    const day = dayFromPointer(e, block.weeks)
+                    if (day) showTipAtPoint(day, e.clientX, e.clientY)
+                    else setTip(null)
+                  }}
+                  onPointerLeave={(e) => {
+                    if (e.pointerType === 'mouse') setTip(null)
+                  }}
+                  onPointerDown={(e) => {
+                    if (e.pointerType === 'mouse') return
+                    const day = dayFromPointer(e, block.weeks)
+                    if (!day) return
+                    e.stopPropagation()
+                    if (tip?.day.date === day.date) setTip(null)
+                    else showTipAtPoint(day, e.clientX, e.clientY)
+                  }}
+                  onKeyDown={(e) => {
+                    const keys = ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End', 'Escape']
+                    if (!keys.includes(e.key)) return
+                    if (e.key === 'Escape') {
+                      setTip(null)
+                      return
+                    }
+                    e.preventDefault()
+                    let col = 0
+                    let row = 0
+                    if (tip) {
+                      for (let c = 0; c < len; c++) {
+                        const r = block.weeks[c]?.findIndex((d) => d?.date === tip.day.date) ?? -1
+                        if (r >= 0) {
+                          col = c
+                          row = r
+                          break
+                        }
+                      }
+                    }
+                    let nextCol = col
+                    let nextRow = row
+                    if (e.key === 'ArrowLeft') nextCol = Math.max(0, col - 1)
+                    else if (e.key === 'ArrowRight') nextCol = Math.min(len - 1, col + 1)
+                    else if (e.key === 'ArrowUp') nextRow = Math.max(0, row - 1)
+                    else if (e.key === 'ArrowDown') nextRow = Math.min(6, row + 1)
+                    else if (e.key === 'Home') {
+                      nextCol = 0
+                      nextRow = 0
+                    } else if (e.key === 'End') {
+                      nextCol = len - 1
+                      nextRow = 6
+                    }
+                    let day: HeatDay | null | undefined = block.weeks[nextCol]?.[nextRow]
+                    if (!day) {
+                      if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+                        const step = e.key === 'ArrowLeft' ? -1 : 1
+                        for (let c = nextCol + step; c >= 0 && c < len; c += step) {
+                          const d = block.weeks[c]?.[nextRow]
+                          if (d) {
+                            day = d
+                            break
+                          }
+                        }
+                      } else if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
+                        const step = e.key === 'ArrowUp' ? -1 : 1
+                        for (let r = nextRow + step; r >= 0 && r < 7; r += step) {
+                          const d = block.weeks[nextCol]?.[r]
+                          if (d) {
+                            day = d
+                            break
+                          }
+                        }
+                      } else {
+                        const flat = block.weeks.flat().filter((d): d is HeatDay => !!d)
+                        day = e.key === 'Home' ? flat[0] : flat[flat.length - 1]
+                      }
+                    }
+                    if (!day) return
+                    const el = e.currentTarget.querySelector<HTMLElement>(`[data-heat-date="${day.date}"]`)
+                    if (el) showTipAtEl(day, el)
+                    else showTipAtPoint(day, window.innerWidth / 2, 120)
+                  }}
                 >
                   {block.weeks.map((week, wi) =>
                     week.map((day, di) => {
-                      if (!day) return <span key={`${wi}-${di}`} className="aspect-square" />
+                      if (!day) return <span key={`${wi}-${di}`} className="aspect-square" aria-hidden="true" />
                       const lvl = levelOf(day.km, maxKm)
                       return (
-                        <button
+                        <div
                           key={day.date}
-                          type="button"
-                          tabIndex={-1}
-                          data-heat-cell
+                          data-heat-date={day.date}
+                          aria-hidden="true"
                           className="aspect-square w-full rounded-[2px] transition-transform hover:scale-125 hover:ring-1 hover:ring-accent sm:rounded-[3px]"
                           style={{ background: LEVEL_COLORS[lvl], gridColumn: wi + 1, gridRow: di + 1 }}
-                          onPointerEnter={(e) => {
-                            if (e.pointerType === 'mouse') showTipAt(e.currentTarget, day)
-                          }}
-                          onPointerLeave={(e) => {
-                            if (e.pointerType === 'mouse') setTip(null)
-                          }}
-                          onClick={(e) => {
-                            e.stopPropagation()
-                            if (tip?.day.date === day.date) setTip(null)
-                            else showTipAt(e.currentTarget, day)
-                          }}
-                          aria-label={`${day.date} ${day.km.toFixed(1)} km`}
                         />
                       )
                     }),
@@ -186,18 +273,18 @@ export default function HeatmapCard({ activities, year }: Props) {
         })}
       </div>
 
-      <div className="mt-4 grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-line bg-line sm:grid-cols-4">
+      <div className="mt-4 grid grid-cols-2 gap-x-3 gap-y-3 border-t border-line pt-3 sm:grid-cols-4">
         {[
           { label: `${monthPrefix}跑量`, value: fmtKm(stats.monthKm, 1), unit: 'km' },
           { label: `${monthPrefix}出勤`, value: String(stats.monthCount), unit: '次' },
           { label: '单日最长', value: fmtKm(stats.maxDay, 1), unit: 'km' },
           { label: '月均跑量', value: fmtKm(stats.avgPerMonth, 0), unit: 'km' },
         ].map((st) => (
-          <div key={st.label} className="bg-card px-3 py-2.5">
-            <div className="text-[10px] text-muted">{st.label}</div>
+          <div key={st.label} className="min-w-0">
+            <div className="text-[11px] text-muted">{st.label}</div>
             <div className="num mt-1 text-sm font-bold leading-none">
               {st.value}
-              <span className="ml-1 text-[10px] font-medium text-muted">{st.unit}</span>
+              <span className="ml-1 text-[11px] font-medium text-muted">{st.unit}</span>
             </div>
           </div>
         ))}
@@ -206,7 +293,7 @@ export default function HeatmapCard({ activities, year }: Props) {
       {tip && (
         <div
           className="pointer-events-none fixed z-50 -translate-x-1/2 -translate-y-full rounded-lg border border-line bg-fg px-2.5 py-1.5 text-[11px] leading-tight text-canvas shadow-lg"
-          style={{ left: tip.x, top: tip.y - 8 }}
+          style={{ left: tip.x, top: tip.y }}
         >
           <div className="num font-semibold">{tip.day.date}</div>
           {tip.day.km > 0 ? (

@@ -1,34 +1,21 @@
 @import 'tailwindcss';
-@import './assets/fonts/oppo/index.css';
+@import './assets/fonts/oppo/subset.css';
 
 @custom-variant dark (&:where(.dark, .dark *));
 
-/* DINish — 数字字体 (https://fonts.playbeing.com/dinish/) */
+/* DINish — 数字字体 (https://fonts.playbeing.com/dinish/)
+   精简为 400（400/500）与 700（600/700）两档，减少首屏字体请求 */
 @font-face {
   font-family: 'DINish';
   font-style: normal;
-  font-weight: 400;
+  font-weight: 400 500;
   font-display: swap;
   src: url('./assets/fonts/dinish/DINish-Regular.woff2') format('woff2');
 }
 @font-face {
   font-family: 'DINish';
   font-style: normal;
-  font-weight: 500;
-  font-display: swap;
-  src: url('./assets/fonts/dinish/DINish-Medium.woff2') format('woff2');
-}
-@font-face {
-  font-family: 'DINish';
-  font-style: normal;
-  font-weight: 600;
-  font-display: swap;
-  src: url('./assets/fonts/dinish/DINish-SemiBold.woff2') format('woff2');
-}
-@font-face {
-  font-family: 'DINish';
-  font-style: normal;
-  font-weight: 700;
+  font-weight: 600 700;
   font-display: swap;
   src: url('./assets/fonts/dinish/DINish-Bold.woff2') format('woff2');
 }
@@ -40,9 +27,11 @@
   --border: #e4e4e7;
   --border-strong: #d4d4d8;
   --text-primary: #111318;
-  --text-muted: #71717a;
-  --text-faint: #a1a1aa;
+  --text-muted: #5c6169;
+  --text-faint: #686e78;
   --accent: #ff5500;
+  --accent-text: #b33a00;
+  --on-accent: #111318;
   --accent-soft: rgba(255, 85, 0, 0.12);
   --heat-0: #ececeb;
   --heat-1: rgba(255, 85, 0, 0.22);
@@ -60,8 +49,10 @@
   --border-strong: #323846;
   --text-primary: #f4f4f5;
   --text-muted: #8b92a0;
-  --text-faint: #5b6270;
+  --text-faint: #808898;
   --accent: #ff5e0e;
+  --accent-text: #ff5e0e;
+  --on-accent: #111318;
   --accent-soft: rgba(255, 94, 14, 0.16);
   --heat-0: #1c2029;
   --heat-1: rgba(255, 94, 14, 0.24);
@@ -81,6 +72,8 @@
   --color-muted: var(--text-muted);
   --color-faint: var(--text-faint);
   --color-accent: var(--accent);
+  --color-accent-text: var(--accent-text);
+  --color-on-accent: var(--on-accent);
   --color-accent-soft: var(--accent-soft);
   --font-sans: 'OPPO Sans 4.0', -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
   --font-mono: 'DINish', 'OPPO Sans 4.0', ui-monospace, SFMono-Regular, Menlo, monospace;
@@ -159,15 +152,19 @@ body {
 
 /* maplibre overrides */
 .maplibregl-ctrl-attrib {
-  font-size: 10px !important;
-  background: rgba(255, 255, 255, 0.6) !important;
+  font-size: 12px !important;
+  background: rgba(255, 255, 255, 0.72) !important;
+  color: var(--text-muted) !important;
+}
+.maplibregl-ctrl-attrib a {
+  color: var(--text-muted) !important;
 }
 .dark .maplibregl-ctrl-attrib {
-  background: rgba(9, 10, 12, 0.6) !important;
-  color: #8b92a0 !important;
+  background: rgba(9, 10, 12, 0.72) !important;
+  color: var(--text-muted) !important;
 }
 .dark .maplibregl-ctrl-attrib a {
-  color: #8b92a0 !important;
+  color: var(--text-muted) !important;
 }
 .maplibregl-ctrl-group {
   border-radius: 8px !important;

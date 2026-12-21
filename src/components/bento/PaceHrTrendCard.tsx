@@ -17,7 +17,7 @@ function ChartTooltip({ active, payload }: { active?: boolean; payload?: { paylo
       <div className="font-semibold">{p.label}</div>
       {p.paceSec && (
         <div className="num mt-1">
-          均配 <span className="text-accent">{fmtPace(p.paceSec)}/km</span>
+          均配 <span className="text-accent-text">{fmtPace(p.paceSec)}/km</span>
         </div>
       )}
       {p.avgHr && <div className="num mt-0.5 text-muted">均心率 {p.avgHr} bpm</div>}
@@ -35,7 +35,7 @@ export default function PaceHrTrendCard({ activities, year }: Props) {
           <h2 className="card-title">配速 &amp; 心率趋势</h2>
           <p className="mt-0.5 text-[11px] text-muted">月度平均 · 配速轴向下为更快</p>
         </div>
-        <div className="flex items-center gap-3 text-[10px] text-muted">
+        <div className="flex items-center gap-3 text-[11px] text-muted">
           <span className="flex items-center gap-1">
             <span className="h-0.5 w-3 rounded bg-accent" /> 配速
           </span>
@@ -62,7 +62,7 @@ export default function PaceHrTrendCard({ activities, year }: Props) {
                 dataKey="label"
                 axisLine={false}
                 tickLine={false}
-                tick={{ fill: 'var(--text-muted)', fontSize: 10, fontFamily: 'DINish' }}
+                tick={{ fill: 'var(--text-muted)', fontSize: 11, fontFamily: 'DINish' }}
                 interval="preserveStartEnd"
               />
               <YAxis
@@ -72,7 +72,7 @@ export default function PaceHrTrendCard({ activities, year }: Props) {
                 axisLine={false}
                 tickLine={false}
                 tickFormatter={(v) => fmtPace(Number(v))}
-                tick={{ fill: 'var(--text-muted)', fontSize: 10, fontFamily: 'DINish' }}
+                tick={{ fill: 'var(--text-muted)', fontSize: 11, fontFamily: 'DINish' }}
                 width={46}
               />
               <YAxis
@@ -81,7 +81,7 @@ export default function PaceHrTrendCard({ activities, year }: Props) {
                 domain={['dataMin - 6', 'dataMax + 6']}
                 axisLine={false}
                 tickLine={false}
-                tick={{ fill: 'var(--text-muted)', fontSize: 10, fontFamily: 'DINish' }}
+                tick={{ fill: 'var(--text-muted)', fontSize: 11, fontFamily: 'DINish' }}
                 width={30}
               />
               <Tooltip content={<ChartTooltip />} cursor={{ stroke: 'var(--border-strong)', strokeDasharray: '3 3' }} />

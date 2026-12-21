@@ -128,7 +128,7 @@ export default function SelectMenu({
                   closeMenu()
                 }}
                 className={`flex w-full items-center justify-between whitespace-nowrap gap-2 px-2.5 py-2 text-left text-xs font-semibold transition-colors first:rounded-t-[11px] last:rounded-b-[11px] ${
-                  active ? 'bg-accent-soft text-accent' : 'text-fg hover:bg-subtle'
+                  active ? 'bg-accent-soft text-accent-text' : 'text-fg hover:bg-subtle'
                 }`}
               >
                 <span className="truncate">{o.label}</span>

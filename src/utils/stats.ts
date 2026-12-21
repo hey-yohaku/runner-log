@@ -12,19 +12,34 @@ export function filterByYear(activities: Activity[], year: YearFilter): Activity
   return activities.filter((a) => parseDate(a.date).getFullYear() === year)
 }
 
+/** 取某一自然年内截至指定月/日的活动，用于当前年份的 YTD 同期对比 */
+export function filterByYearThrough(activities: Activity[], year: number, month: number, day: number): Activity[] {
+  const cutoff = new Date(year, month, day, 23, 59, 59, 999)
+  return activities.filter((a) => {
+    const d = parseDate(a.date)
+    return d.getFullYear() === year && d <= cutoff
+  })
+}
+
+/** 按运动时长加权平均，避免短活动与长跑 1:1 平均导致口径偏差 */
+export function weightedMean(activities: Activity[], selector: (a: Activity) => number): number {
+  const valid = activities.filter((a) => selector(a) > 0)
+  const totalWeight = valid.reduce((s, a) => s + (a.durationSec || 1), 0)
+  if (!totalWeight) return 0
+  return valid.reduce((s, a) => s + selector(a) * (a.durationSec || 1), 0) / totalWeight
+}
+
 export function summarize(activities: Activity[]): YearSummary {
   const totalKm = activities.reduce((s, a) => s + a.distanceKm, 0)
   const durationSec = activities.reduce((s, a) => s + a.durationSec, 0)
   const elevationGainM = activities.reduce((s, a) => s + a.elevationGainM, 0)
-  const hrActs = activities.filter((a) => a.avgHr > 0)
-  const avgHr = hrActs.length ? hrActs.reduce((s, a) => s + a.avgHr, 0) / hrActs.length : 0
   return {
     totalKm,
     count: activities.length,
     durationSec,
     avgPaceSec: totalKm > 0 ? Math.round(durationSec / totalKm) : 0,
     elevationGainM,
-    avgHr: Math.round(avgHr),
+    avgHr: Math.round(weightedMean(activities, (a) => a.avgHr)),
   }
 }
 

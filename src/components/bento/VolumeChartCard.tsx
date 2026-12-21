@@ -66,13 +66,13 @@ export default function VolumeChartCard({ activities, year }: Props) {
               dataKey="label"
               axisLine={false}
               tickLine={false}
-              tick={{ fill: 'var(--text-muted)', fontSize: 10, fontFamily: 'DINish' }}
+              tick={{ fill: 'var(--text-muted)', fontSize: 11, fontFamily: 'DINish' }}
               interval="preserveStartEnd"
             />
             <YAxis
               axisLine={false}
               tickLine={false}
-              tick={{ fill: 'var(--text-muted)', fontSize: 10, fontFamily: 'DINish' }}
+              tick={{ fill: 'var(--text-muted)', fontSize: 11, fontFamily: 'DINish' }}
               width={44}
             />
             <Tooltip cursor={{ fill: 'var(--accent-soft)' }} content={<ChartTooltip />} />

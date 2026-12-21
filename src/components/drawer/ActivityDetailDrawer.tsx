@@ -24,7 +24,7 @@ function ProfileTooltip({ active, payload }: { active?: boolean; payload?: { pay
   return (
     <div className="rounded-lg border border-line bg-card px-3 py-2 text-[11px] shadow-lg">
       <div className="font-semibold">{p.km}</div>
-      <div className="num mt-1 text-accent">心率 {p.hr || '--'} bpm</div>
+      <div className="num mt-1 text-accent-text">心率 {p.hr || '--'} bpm</div>
       <div className="num mt-0.5 text-muted">爬升 +{p.elev} m</div>
     </div>
   )
@@ -119,7 +119,7 @@ export default function ActivityDetailDrawer({ activity, theme, onClose }: Props
         <div className="flex items-start justify-between gap-3 border-b border-line px-5 py-4">
           <div className="min-w-0">
             <div className="flex items-center gap-2 text-[11px] text-muted">
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-subtle px-2 py-0.5 font-semibold" style={{ color: meta.color }}>
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-subtle px-2 py-0.5 font-semibold text-fg">
                 <span className="h-1.5 w-1.5 rounded-full" style={{ background: meta.color }} />
                 {meta.label}
               </span>
@@ -151,15 +151,15 @@ export default function ActivityDetailDrawer({ activity, theme, onClose }: Props
           </div>
 
           {/* stats grid */}
-          <div className="mt-4 grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-line bg-line sm:grid-cols-4">
+          <div className="mt-4 grid grid-cols-2 gap-x-3 gap-y-3 border-y border-line py-3 sm:grid-cols-4">
             {stats.map((s) => (
-              <div key={s.label} className="bg-card px-3 py-2.5">
-                <div className="flex items-center gap-1 text-[10px] text-muted">
-                  <s.icon size={11} /> {s.label}
+              <div key={s.label} className="min-w-0">
+                <div className="flex items-center gap-1 text-[11px] text-muted">
+                  <s.icon size={12} /> {s.label}
                 </div>
                 <div className="num mt-1.5 text-sm font-bold leading-none">
                   {s.value}
-                  {s.unit && <span className="ml-1 text-[10px] font-medium text-muted">{s.unit}</span>}
+                  {s.unit && <span className="ml-1 text-[11px] font-medium text-muted">{s.unit}</span>}
                 </div>
               </div>
             ))}
@@ -176,7 +176,7 @@ export default function ActivityDetailDrawer({ activity, theme, onClose }: Props
             <div className="mb-2 flex items-center justify-between">
               <h3 className="card-label">每公里分段配速</h3>
               {splits.length > 0 && (
-                <span className="num text-[10px] text-muted">
+                <span className="num text-[11px] text-muted">
                   最快 {fmtPace(fastest)} · 最慢 {fmtPace(slowest)}
                 </span>
               )}
@@ -200,12 +200,12 @@ export default function ActivityDetailDrawer({ activity, theme, onClose }: Props
                           }`}
                           style={{ width: `${width}%` }}
                         >
-                          <span className={`num text-[10px] font-bold ${isFastest ? 'text-white' : 'text-fg'}`}>
+                          <span className={`num text-[11px] font-bold ${isFastest ? 'text-on-accent' : 'text-fg'}`}>
                             {fmtPace(s.paceSec)}
                           </span>
                         </div>
                       </div>
-                      <span className="num w-10 shrink-0 text-right text-[10px] text-muted">{s.hr || '--'} bpm</span>
+                      <span className="num w-10 shrink-0 text-right text-[11px] text-muted">{s.hr || '--'} bpm</span>
                     </div>
                   )
                 })}
@@ -218,7 +218,7 @@ export default function ActivityDetailDrawer({ activity, theme, onClose }: Props
             <div className="mt-5">
               <div className="mb-2 flex items-center justify-between">
                 <h3 className="card-label">心率 &amp; 爬升剖面</h3>
-                <div className="flex items-center gap-3 text-[10px] text-muted">
+                <div className="flex items-center gap-3 text-[11px] text-muted">
                   <span className="flex items-center gap-1">
                     <span className="h-0.5 w-3 rounded bg-accent" /> 心率
                   </span>
@@ -241,7 +241,7 @@ export default function ActivityDetailDrawer({ activity, theme, onClose }: Props
                       dataKey="km"
                       axisLine={false}
                       tickLine={false}
-                      tick={{ fill: 'var(--text-muted)', fontSize: 9, fontFamily: 'DINish' }}
+                      tick={{ fill: 'var(--text-muted)', fontSize: 11, fontFamily: 'DINish' }}
                       interval="preserveStartEnd"
                     />
                     <YAxis
@@ -249,7 +249,7 @@ export default function ActivityDetailDrawer({ activity, theme, onClose }: Props
                       domain={['dataMin - 8', 'dataMax + 8']}
                       axisLine={false}
                       tickLine={false}
-                      tick={{ fill: 'var(--text-muted)', fontSize: 9, fontFamily: 'DINish' }}
+                      tick={{ fill: 'var(--text-muted)', fontSize: 11, fontFamily: 'DINish' }}
                       width={40}
                     />
                     <YAxis yAxisId="elev" orientation="right" hide domain={[0, 'dataMax + 5']} />

@@ -29,7 +29,7 @@ export default function LatestRunCard({ activity, onSelect }: Props) {
           <ArrowUpRight size={15} className="text-muted transition-colors group-hover:text-accent" />
         </div>
 
-        <div className="mt-3 flex-1 rounded-xl border border-line bg-subtle/60 p-2">
+        <div className="mt-3 flex-1 rounded-xl bg-subtle/60 p-2">
           <MiniRouteSvg route={activity.route} className="h-[96px] w-full" strokeWidth={2.4} showEndpoints />
         </div>
 
@@ -47,20 +47,20 @@ export default function LatestRunCard({ activity, onSelect }: Props) {
 
         <div className="mt-4 grid grid-cols-3 gap-2 border-t border-line pt-3">
           <div>
-            <div className="flex items-center gap-1 text-[10px] text-muted">
-              <Timer size={10} /> 配速
+            <div className="flex items-center gap-1 text-[11px] text-muted">
+              <Timer size={11} /> 配速
             </div>
             <div className="num mt-1 text-xs font-bold">{fmtPace(activity.paceSecPerKm)}</div>
           </div>
           <div>
-            <div className="flex items-center gap-1 text-[10px] text-muted">
-              <Heart size={10} /> 心率
+            <div className="flex items-center gap-1 text-[11px] text-muted">
+              <Heart size={11} /> 心率
             </div>
             <div className="num mt-1 text-xs font-bold">{activity.avgHr || '--'}</div>
           </div>
           <div>
-            <div className="flex items-center gap-1 text-[10px] text-muted">
-              <Footprints size={10} /> 步频
+            <div className="flex items-center gap-1 text-[11px] text-muted">
+              <Footprints size={11} /> 步频
             </div>
             <div className="num mt-1 text-xs font-bold">{activity.avgCadence || '--'}</div>
           </div>

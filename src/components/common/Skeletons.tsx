@@ -56,9 +56,9 @@ export function DashboardSkeleton() {
               </div>
               <div className="h-12 w-full animate-pulse rounded-lg bg-subtle/70" />
             </div>
-            <div className="mt-6 grid grid-cols-4 gap-px overflow-hidden rounded-xl border border-line bg-line">
+            <div className="mt-6 grid grid-cols-2 gap-x-3 gap-y-3 border-t border-line pt-4 sm:grid-cols-4">
               {[0, 1, 2, 3].map((i) => (
-                <div key={i} className="bg-card px-3 py-3">
+                <div key={i} className="min-w-0">
                   <Bar className="h-2 w-12 animate-pulse" />
                   <Bar className="mt-2 h-3.5 w-16 animate-pulse" />
                 </div>
@@ -85,9 +85,9 @@ export function DashboardSkeleton() {
                 </div>
               ))}
             </div>
-            <div className="mt-4 grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-line bg-line sm:grid-cols-4">
+            <div className="mt-4 grid grid-cols-2 gap-x-3 gap-y-3 border-t border-line pt-3 sm:grid-cols-4">
               {[0, 1, 2, 3].map((i) => (
-                <div key={i} className="bg-card px-3 py-2.5">
+                <div key={i} className="min-w-0">
                   <Bar className="h-2 w-12 animate-pulse" />
                   <Bar className="mt-1.5 h-3 w-10 animate-pulse" />
                 </div>

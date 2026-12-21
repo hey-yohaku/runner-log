@@ -10,7 +10,7 @@ import { ChartSkeleton, DashboardSkeleton, RouteMapSkeleton } from './components
 import { useActivities } from './hooks/useActivities'
 import { useTheme } from './hooks/useTheme'
 import type { Activity, YearFilter } from './types/activity'
-import { computePRs, filterByYear, getYears, longestStreak, summarize, weeklyVolume } from './utils/stats'
+import { computePRs, filterByYear, filterByYearThrough, getYears, longestStreak, summarize, weeklyVolume } from './utils/stats'
 
 // 地图与图表体积较大，按需拆包，避免阻塞首屏
 const ActivityDetailDrawer = lazy(() => import('./components/drawer/ActivityDetailDrawer'))
@@ -31,7 +31,12 @@ export default function App() {
 
   const prevSummary = useMemo(() => {
     if (year === 'all') return null
-    const prev = filterByYear(activities, year - 1)
+    const now = new Date()
+    // 当前年份用 YTD 同期对比，避免用不完整年份对比去年全年
+    const prev =
+      year === now.getFullYear()
+        ? filterByYearThrough(activities, year - 1, now.getMonth(), now.getDate())
+        : filterByYear(activities, year - 1)
     return prev.length ? summarize(prev) : null
   }, [activities, year])
 
@@ -50,7 +55,7 @@ export default function App() {
         <button
           type="button"
           onClick={() => window.location.reload()}
-          className="rounded-lg border border-line bg-card px-4 py-1.5 text-xs font-semibold text-fg transition-colors hover:border-accent hover:text-accent"
+          className="rounded-lg border border-line bg-card px-4 py-1.5 text-xs font-semibold text-fg transition-colors hover:border-accent hover:text-accent-text"
         >
           重新加载
         </button>

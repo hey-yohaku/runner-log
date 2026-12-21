@@ -34,7 +34,8 @@ export default function Header({ years, year, setYear, theme, toggleTheme }: Pro
           />
           <button
             onClick={toggleTheme}
-            aria-label="切换明暗主题"
+            aria-label={theme === 'dark' ? '切换到浅色主题' : '切换到深色主题'}
+            title={theme === 'dark' ? '切换到浅色主题' : '切换到深色主题'}
             className="flex h-8 w-8 items-center justify-center rounded-lg border border-line bg-card text-muted transition-colors hover:text-fg"
           >
             {theme === 'dark' ? <Sun size={15} /> : <Moon size={15} />}

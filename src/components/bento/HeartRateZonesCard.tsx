@@ -1,7 +1,7 @@
 import { useMemo } from 'react'
 import { HeartPulse } from 'lucide-react'
 import type { Activity } from '../../types/activity'
-import { hrZonesTotal } from '../../utils/stats'
+import { hrZonesTotal, weightedMean } from '../../utils/stats'
 import { fmtDurationCN } from '../../utils/format'
 
 interface Props {
@@ -20,13 +20,11 @@ export default function HeartRateZonesCard({ activities }: Props) {
   const { totals, total, avgCadence, avgHr } = useMemo(() => {
     const t = hrZonesTotal(activities)
     const sum = t.reduce((a, b) => a + b, 0)
-    const cadActs = activities.filter((a) => a.avgCadence > 0)
-    const hrActs = activities.filter((a) => a.avgHr > 0)
     return {
       totals: t,
       total: sum,
-      avgCadence: cadActs.length ? Math.round(cadActs.reduce((s, a) => s + a.avgCadence, 0) / cadActs.length) : 0,
-      avgHr: hrActs.length ? Math.round(hrActs.reduce((s, a) => s + a.avgHr, 0) / hrActs.length) : 0,
+      avgCadence: Math.round(weightedMean(activities, (a) => a.avgCadence)),
+      avgHr: Math.round(weightedMean(activities, (a) => a.avgHr)),
     }
   }, [activities])
 
@@ -59,20 +57,20 @@ export default function HeartRateZonesCard({ activities }: Props) {
 
       <div className="mt-4 grid grid-cols-2 gap-2 border-t border-line pt-3">
         <div>
-          <div className="text-[10px] text-muted">平均步频</div>
+          <div className="text-[11px] text-muted">平均步频</div>
           <div className="num mt-1 text-lg font-bold leading-none">
             {avgCadence}
-            <span className="ml-1 text-[10px] font-medium text-muted">spm</span>
+            <span className="ml-1 text-[11px] font-medium text-muted">spm</span>
           </div>
         </div>
         <div>
-          <div className="text-[10px] text-muted">平均心率</div>
+          <div className="text-[11px] text-muted">平均心率</div>
           <div className="num mt-1 text-lg font-bold leading-none">
             {avgHr}
-            <span className="ml-1 text-[10px] font-medium text-muted">bpm</span>
+            <span className="ml-1 text-[11px] font-medium text-muted">bpm</span>
           </div>
         </div>
-        <div className="col-span-2 text-[10px] text-muted">
+        <div className="col-span-2 text-[11px] text-muted">
           区间累计时长 <span className="num text-fg">{fmtDurationCN(total)}</span>
         </div>
       </div>
