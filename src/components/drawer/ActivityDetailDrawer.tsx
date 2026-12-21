@@ -84,6 +84,10 @@ export default function ActivityDetailDrawer({ activity, theme, onClose }: Props
     () => splits.map((s) => ({ km: `${s.km}K`, hr: s.hr, elev: s.elevM })),
     [splits],
   )
+  const hrZoneTotal = useMemo(
+    () => (activity ? (activity.hrZones || []).reduce((a, b) => a + b, 0) : 0),
+    [activity],
+  )
 
   if (!activity) return null
   const meta = TYPE_META[activity.type] ?? TYPE_META.easy
@@ -212,6 +216,38 @@ export default function ActivityDetailDrawer({ activity, theme, onClose }: Props
               </div>
             )}
           </div>
+
+          {/* hr zones */}
+          {hrZoneTotal > 0 && (
+            <div className="mt-5">
+              <div className="mb-2 flex items-center justify-between">
+                <h3 className="card-label">心率区间分布</h3>
+                <span className="num text-[11px] text-muted">区间内 {fmtDuration(hrZoneTotal)}</span>
+              </div>
+              <div className="space-y-1.5">
+                {[
+                  { name: 'Z1', desc: '恢复', color: 'var(--text-muted)' },
+                  { name: 'Z2', desc: '有氧', color: 'var(--heat-2)' },
+                  { name: 'Z3', desc: '节奏', color: 'var(--heat-3)' },
+                  { name: 'Z4', desc: '阈值', color: 'var(--accent)' },
+                  { name: 'Z5', desc: '无氧', color: '#D92D00' },
+                ].map((z, i) => {
+                  const sec = activity.hrZones?.[i] || 0
+                  const pct = (sec / hrZoneTotal) * 100
+                  return (
+                    <div key={z.name} className="flex items-center gap-2.5">
+                      <span className="num w-6 shrink-0 text-[11px] font-semibold">{z.name}</span>
+                      <span className="w-7 shrink-0 text-[11px] text-muted">{z.desc}</span>
+                      <div className="h-2 flex-1 overflow-hidden rounded-full bg-subtle">
+                        <div className="h-full rounded-full" style={{ width: `${pct}%`, background: z.color }} />
+                      </div>
+                      <span className="num w-10 shrink-0 text-right text-[11px] text-muted">{pct.toFixed(1)}%</span>
+                    </div>
+                  )
+                })}
+              </div>
+            </div>
+          )}
 
           {/* hr & elevation */}
           {profile.length > 0 && (

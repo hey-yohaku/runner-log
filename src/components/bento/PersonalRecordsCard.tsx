@@ -1,5 +1,5 @@
 import { Trophy } from 'lucide-react'
-import type { Activity, PRItem } from '../../types/activity'
+import type { Activity, PRItem, YearFilter } from '../../types/activity'
 import { fmtDuration, fmtKm, fmtPace, fmtDate } from '../../utils/format'
 
 interface Props {
@@ -7,17 +7,22 @@ interface Props {
   longestStreak: number
   onSelect: (a: Activity) => void
   allActivities: Activity[]
+  year: YearFilter
 }
 
-export default function PersonalRecordsCard({ prs, longestStreak, onSelect, allActivities }: Props) {
+export default function PersonalRecordsCard({ prs, longestStreak, onSelect, allActivities, year }: Props) {
   return (
     <section className="card col-span-12 flex flex-col p-5 md:col-span-6 lg:col-span-3">
       <div className="flex items-center justify-between">
         <h2 className="card-title">个人纪录 PR</h2>
-        <Trophy size={15} className="text-accent" />
+        <div className="flex items-center gap-2">
+          <span className="text-[11px] font-medium text-muted">{year === 'all' ? '生涯' : `${year} 年度`}</span>
+          <Trophy size={15} className="text-accent" />
+        </div>
       </div>
 
       <div className="mt-3 flex flex-1 flex-col divide-y divide-line">
+        {prs.length === 0 && <div className="py-6 text-center text-[11px] text-muted">该时间段暂无纪录</div>}
         {prs.map((pr) => (
           <button
             key={pr.key}

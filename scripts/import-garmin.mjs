@@ -3,7 +3,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { XMLParser } from 'fast-xml-parser'
 import { parse as parseCsv } from 'csv-parse/sync'
-import { buildSplits, finalize, haversine, inferType, parseFitBuffer } from './garmin-common.mjs'
+import { buildSplits, computeElevationGain, finalize, haversine, inferType, parseFitBuffer } from './garmin-common.mjs'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const RAW_DIR = path.resolve(__dirname, '../data/raw')
@@ -20,8 +20,6 @@ function parseGpx(content, fileName) {
   const timestamps = []
   const hrs = []
   const elevs = []
-  let elevGain = 0
-  let prevEle = null
   for (const seg of segs) {
     const pts = Array.isArray(seg.trkpt) ? seg.trkpt : seg.trkpt ? [seg.trkpt] : []
     for (const pt of pts) {
@@ -34,12 +32,9 @@ function parseGpx(content, fileName) {
       hrs.push(hr || 0)
       const ele = Number(pt.ele)
       elevs.push(Number.isFinite(ele) ? ele : 0)
-      if (Number.isFinite(ele)) {
-        if (prevEle !== null && ele > prevEle) elevGain += ele - prevEle
-        prevEle = ele
-      }
     }
   }
+  const elevGain = computeElevationGain(elevs)
   let distM = 0
   for (let i = 1; i < route.length; i++) distM += haversine(route[i - 1], route[i])
   const distanceKm = distM / 1000

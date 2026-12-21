@@ -11,7 +11,7 @@
     "mock:data": "node scripts/generate-mock.mjs",
     "sync:garmin": "node scripts/sync-garmin-api.mjs",
     "deploy": "npm run build && cf deploy --prebuilt",
-    "test": "node --test scripts/*.test.mjs"
+    "test": "node --test scripts/*.test.mjs && tsx --test tests/*.test.ts"
   },
   "dependencies": {
     "lucide-react": "^0.468.0",
@@ -31,6 +31,7 @@
     "fast-xml-parser": "^4.5.1",
     "fit-file-parser": "^1.20.1",
     "tailwindcss": "^4.0.0",
+    "tsx": "^4.23.16",
     "typescript": "~5.6.3",
     "vite": "^7.3.8"
   }

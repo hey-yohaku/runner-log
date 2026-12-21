@@ -5,6 +5,7 @@ import {
   inferType,
   buildSplits,
   normalizeSplitElevation,
+  computeElevationGain,
   finalize,
 } from './garmin-common.mjs'
 import { computeHrZones, computeHrReserveFloors, extractZoneThresholds, fetchGarminHrZoneConfig } from './sync-garmin-api.mjs'
@@ -136,6 +137,10 @@ test('computeHrZones 使用个人最大心率而非单次最大心率', () => {
   assert.equal(zones[4], 0)
 })
 
+
+test('computeElevationGain 按 1.5m 滞回过滤海拔抖动', () => {
+  assert.equal(computeElevationGain([100, 101, 100.5, 103, 102.8, 105]), 5)
+})
 
 test('normalizeSplitElevation 把分段爬升归一到活动总爬升', () => {
   const splits = [

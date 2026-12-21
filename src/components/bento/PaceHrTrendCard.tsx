@@ -33,7 +33,7 @@ export default function PaceHrTrendCard({ activities, year }: Props) {
       <div className="mb-4 flex items-center justify-between">
         <div>
           <h2 className="card-title">配速 &amp; 心率趋势</h2>
-          <p className="mt-0.5 text-[11px] text-muted">月度平均 · 配速轴向下为更快</p>
+          <p className="mt-0.5 text-[11px] text-muted">月度平均 · 配速轴向上为更快</p>
         </div>
         <div className="flex items-center gap-3 text-[11px] text-muted">
           <span className="flex items-center gap-1">

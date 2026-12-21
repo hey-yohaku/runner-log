@@ -71,7 +71,10 @@ export default function HeartRateZonesCard({ activities }: Props) {
           </div>
         </div>
         <div className="col-span-2 text-[11px] text-muted" title="仅统计 Z1–Z5 区间内时长，低于 Z1 下界的采样不计入">
-          区间内累计时长 <span className="num text-fg">{fmtDurationCN(total)}</span>
+          <div>
+            区间内累计时长 <span className="num text-fg">{fmtDurationCN(total)}</span>
+          </div>
+          <div className="mt-0.5 text-faint">仅统计 Z1–Z5，低于 Z1 下界不计入</div>
         </div>
       </div>
     </section>

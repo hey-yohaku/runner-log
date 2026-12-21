@@ -42,8 +42,8 @@ export default function App() {
 
   const heatYear = year === 'all' ? (years[0] ?? new Date().getFullYear()) : year
   const latest = filtered.length ? filtered[0] : null
-  const prs = useMemo(() => computePRs(activities), [activities])
-  const streak = useMemo(() => longestStreak(activities), [activities])
+  const prs = useMemo(() => computePRs(filtered), [filtered])
+  const streak = useMemo(() => longestStreak(filtered), [filtered])
   const recentWeeks = useMemo(() => weeklyVolume(activities, year).slice(-8), [activities, year])
 
   if (loading) return <DashboardSkeleton />
@@ -76,7 +76,7 @@ export default function App() {
 
           <HeatmapCard activities={activities} year={heatYear} />
           <LatestRunCard activity={latest} onSelect={setSelected} />
-          <PersonalRecordsCard prs={prs} longestStreak={streak} onSelect={setSelected} allActivities={activities} />
+          <PersonalRecordsCard prs={prs} longestStreak={streak} onSelect={setSelected} allActivities={filtered} year={year} />
 
           <Suspense fallback={<ChartSkeleton className="lg:col-span-5" />}>
             <VolumeChartCard activities={activities} year={year} />

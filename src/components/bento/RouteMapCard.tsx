@@ -152,7 +152,14 @@ export default function RouteMapCard({ activities, theme }: Props) {
     map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'bottom-right')
 
     let firstStyle = true
+    let styleLoaded = false
+    const styleTimeout = window.setTimeout(() => {
+      if (!styleLoaded) setMapError(true)
+    }, 10000)
     const onStyle = () => {
+      styleLoaded = true
+      window.clearTimeout(styleTimeout)
+      setMapError(false)
       ensureLayers(map)
       if (firstStyle) {
         firstStyle = false
@@ -161,6 +168,10 @@ export default function RouteMapCard({ activities, theme }: Props) {
       setReady(true)
     }
     map.on('style.load', onStyle)
+    map.on('error', () => {
+      // 底图样式/瓦片加载失败时给出兜底提示，避免地图区域空白
+      if (!styleLoaded) setMapError(true)
+    })
     // MapLibre does not emit style.load after setStyle(URL); re-add our layers on idle
     map.on('idle', () => {
       if (!map.getSource('routes')) {
@@ -170,6 +181,7 @@ export default function RouteMapCard({ activities, theme }: Props) {
     })
 
     return () => {
+      window.clearTimeout(styleTimeout)
       map.remove()
       mapRef.current = null
     }

@@ -52,10 +52,12 @@ export function buildHeatmap(activities: Activity[], year: number): { weeks: (He
     const key = dayKey(d)
     const cur = byDay.get(key)
     if (cur) {
-      const newCount = cur.count + 1
-      cur.km += a.distanceKm
-      cur.paceSec = Math.round((cur.paceSec * cur.count + a.paceSecPerKm) / newCount)
-      cur.count = newCount
+      const prevKm = cur.km
+      const newKm = prevKm + a.distanceKm
+      // 同一天多次跑步按距离加权合并配速，与总用时/总距离口径一致
+      cur.paceSec = newKm > 0 ? Math.round((cur.paceSec * prevKm + a.paceSecPerKm * a.distanceKm) / newKm) : 0
+      cur.km = newKm
+      cur.count += 1
     } else {
       byDay.set(key, { date: key, km: a.distanceKm, paceSec: a.paceSecPerKm, count: 1 })
     }

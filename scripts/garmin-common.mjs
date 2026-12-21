@@ -152,6 +152,28 @@ export function detectCity(route) {
   return nearestDist <= 70 ? nearest : '未知'
 }
 
+/** 按 1.5m 滞回过滤海拔抖动后计算累计爬升 */
+export function computeElevationGain(elevs, hysteresis = 1.5) {
+  if (!elevs || !elevs.length) return 0
+  let gain = 0
+  let ref = null
+  for (const e of elevs) {
+    if (!Number.isFinite(e)) continue
+    if (ref === null) {
+      ref = e
+      continue
+    }
+    const diff = e - ref
+    if (diff >= hysteresis) {
+      gain += diff
+      ref = e
+    } else if (diff <= -hysteresis) {
+      ref = e
+    }
+  }
+  return gain
+}
+
 export function buildSplits(route, timestamps, hrs, elevs) {
   const splits = []
   if (!timestamps || timestamps.length !== route.length) return splits
