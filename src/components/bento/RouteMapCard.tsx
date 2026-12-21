@@ -69,9 +69,13 @@ export default function RouteMapCard({ activities, theme }: Props) {
 
 
   const cities = useMemo(() => {
-    const set = new Set<string>()
-    for (const a of activities) if (a.city && a.city !== '未知') set.add(a.city)
-    return ['全部', ...Array.from(set)]
+    const counts = new Map<string, number>()
+    for (const a of activities) {
+      if (!a.city || a.city === '未知') continue
+      counts.set(a.city, (counts.get(a.city) || 0) + 1)
+    }
+    const sorted = [...counts.entries()].sort((a, b) => b[1] - a[1]).map(([name]) => name)
+    return ['全部', ...sorted]
   }, [activities])
 
   // 切换年份/数据后，若当前选中的城市不在列表里则自动回退
@@ -85,6 +89,8 @@ export default function RouteMapCard({ activities, theme }: Props) {
   )
 
   const geo = useMemo(() => toGeo(visible), [visible])
+  const routeCount = geo.features.length
+  const totalRouteCount = useMemo(() => activities.filter((a) => a.route && a.route.length > 1).length, [activities])
   const visibleKm = useMemo(() => visible.reduce((s, a) => s + a.distanceKm, 0), [visible])
   const geoRef = useRef(geo)
   geoRef.current = geo
@@ -227,17 +233,17 @@ export default function RouteMapCard({ activities, theme }: Props) {
       </div>
       <div
         className="absolute right-3 top-3 z-10 max-w-[62%] truncate rounded-full border border-line bg-card/85 px-3 py-1.5 text-[11px] font-medium text-muted backdrop-blur-md"
-        title={city === '全部' ? `全部 ${activities.length} 条轨迹` : `${city}：当前筛选 ${visible.length} / ${activities.length} 条轨迹`}
+        title={city === '全部' ? `全部 ${routeCount} 条轨迹` : `${city}：当前筛选 ${routeCount} / ${totalRouteCount} 条轨迹`}
       >
         {city === '全部' ? (
           <>
-            <span className="num font-semibold text-fg">{visible.length}</span> 条轨迹 ·{' '}
+            <span className="num font-semibold text-fg">{routeCount}</span> 条轨迹 ·{' '}
             <span className="num font-semibold text-fg">{fmtKm(visibleKm, 0)}</span> km
           </>
         ) : (
           <>
-            {city} · <span className="num font-semibold text-fg">{visible.length}</span>
-            {visible.length !== activities.length && <>/<span className="num text-fg">{activities.length}</span></>} 条 ·{' '}
+            {city} · <span className="num font-semibold text-fg">{routeCount}</span>
+            {routeCount !== totalRouteCount && <>/<span className="num text-fg">{totalRouteCount}</span></>} 条 ·{' '}
             <span className="num font-semibold text-fg">{fmtKm(visibleKm, 0)}</span> km
           </>
         )}
