@@ -25,7 +25,7 @@ export interface Activity {
   route: [number, number][] // [lat, lng]
   splits: Split[]
   hrZones: number[] // 5 zones in seconds
-  note: string
+  note?: string
 }
 
 export interface YearSummary {

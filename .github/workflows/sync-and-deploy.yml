@@ -7,6 +7,11 @@ on:
     # 每天 22:00 UTC（北京时间 06:00）自动同步
     - cron: '0 22 * * *'
   workflow_dispatch:
+    inputs:
+      force:
+        description: 强制重新下载全部活动的 FIT 文件（修复历史数据时使用）
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -20,6 +25,9 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
+    outputs:
+      changed: ${{ steps.commit.outputs.changed }}
+      sync_failed: ${{ steps.sync.outputs.failed }}
     env:
       GARMIN_PERSONAL_API_KEY: ${{ secrets.GARMIN_PERSONAL_API_KEY }}
       GARMIN_REGION: cn
@@ -39,39 +47,61 @@ jobs:
         run: npm ci
 
       - name: Sync Garmin data
+        id: sync
         if: env.GARMIN_PERSONAL_API_KEY != ''
-        continue-on-error: true
-        run: npm run sync:garmin
+        shell: bash
+        run: |
+          set +e
+          args=""
+          if [ "${{ github.event.inputs.force }}" = "true" ]; then
+            args="--force"
+          fi
+          npm run sync:garmin -- $args
+          code=$?
+          if [ "$code" -ne 0 ]; then
+            echo "failed=true" >> "$GITHUB_OUTPUT"
+            echo "::warning::Garmin 同步失败（exit $code），将使用仓库中已有数据继续构建部署"
+          else
+            echo "failed=false" >> "$GITHUB_OUTPUT"
+          fi
+          exit 0
 
       - name: Commit synced data
+        id: commit
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add public/data/activities.json
           if git diff --cached --quiet; then
             echo "数据无变化，跳过提交"
+            echo "changed=false" >> "$GITHUB_OUTPUT"
           else
             git commit -m "chore: sync garmin activities [skip ci]"
             git push
+            echo "changed=true" >> "$GITHUB_OUTPUT"
           fi
 
       - name: Build
+        if: github.event_name != 'schedule' || steps.commit.outputs.changed == 'true'
         run: npm run build
 
       - name: Configure Pages
+        if: github.event_name != 'schedule' || steps.commit.outputs.changed == 'true'
         uses: actions/configure-pages@v5
 
       - name: Upload Pages artifact
+        if: github.event_name != 'schedule' || steps.commit.outputs.changed == 'true'
         uses: actions/upload-pages-artifact@v3
         with:
           path: .cloudflare/output/v1/workers/default/assets
 
       - name: Deploy to Cloudflare (run.atgavin.com)
-        if: env.CLOUDFLARE_API_TOKEN != '' && env.CLOUDFLARE_ACCOUNT_ID != ''
+        if: (github.event_name != 'schedule' || steps.commit.outputs.changed == 'true') && env.CLOUDFLARE_API_TOKEN != '' && env.CLOUDFLARE_ACCOUNT_ID != ''
         run: npx cf deploy --prebuilt --message "sync ${{ github.sha }}" --tag "${{ github.run_number }}"
 
   deploy:
     needs: build
+    if: needs.build.result == 'success' && (github.event_name != 'schedule' || needs.build.outputs.changed == 'true')
     runs-on: ubuntu-latest
     environment:
       name: github-pages
@@ -80,3 +110,13 @@ jobs:
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4
+
+  notify-failure:
+    needs: build
+    if: needs.build.outputs.sync_failed == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Report sync failure
+        run: |
+          echo "::error::Garmin 数据同步失败，请检查 Sync Garmin data 步骤日志（站点已用仓库中已有数据正常构建部署）"
+          exit 1

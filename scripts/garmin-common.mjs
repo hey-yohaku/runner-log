@@ -115,6 +115,20 @@ export const CITY_BOXES = {
   台北: [25.0, 25.1, 121.5, 121.6],
 }
 
+/** 从 Garmin 的 locationName（如「忻州市」「山西省运城市」）中提取城市名 */
+export function extractCityFromLocation(location) {
+  const raw = String(location || '').trim()
+  if (!raw) return ''
+  const cleaned = raw.replace(/[（(].*?[)）]/g, '').trim()
+  const matches = [...cleaned.matchAll(/([\u4e00-\u9fa5]{2,8}?)(市|地区|自治州|盟)/g)]
+  if (matches.length) {
+    const name = matches[matches.length - 1][1].replace(/^.*(?:省|自治区|特别行政区)/, '')
+    if (name.length >= 2) return name
+  }
+  if (/^[\u4e00-\u9fa5]{2,6}$/.test(cleaned) && !/(区|县|镇|乡|村|街道)$/.test(cleaned)) return cleaned
+  return ''
+}
+
 export function detectCity(route) {
   if (!route || route.length === 0) return '未知'
   let lat = 0
@@ -138,7 +152,7 @@ export function detectCity(route) {
   return nearestDist <= 70 ? nearest : '未知'
 }
 
-export function buildSplits(route, timestamps, hrs) {
+export function buildSplits(route, timestamps, hrs, elevs) {
   const splits = []
   if (!timestamps || timestamps.length !== route.length) return splits
   let km = 1
@@ -146,6 +160,7 @@ export function buildSplits(route, timestamps, hrs) {
   let tStart = timestamps[0]
   let hrSum = 0
   let hrCnt = 0
+  let elevGain = 0
   for (let i = 1; i < route.length; i++) {
     const seg = haversine(route[i - 1], route[i])
     distAcc += seg
@@ -153,17 +168,27 @@ export function buildSplits(route, timestamps, hrs) {
       hrSum += hrs[i]
       hrCnt++
     }
+    if (elevs && Number.isFinite(elevs[i]) && Number.isFinite(elevs[i - 1])) {
+      const d = elevs[i] - elevs[i - 1]
+      if (d > 0) elevGain += d
+    }
     while (distAcc >= km * 1000) {
       const elapsed = (new Date(timestamps[i]) - new Date(tStart)) / 1000
       const frac = (distAcc - (km - 1) * 1000) / 1000
       const paceSec = Math.round(elapsed / frac)
       if (paceSec > 120 && paceSec < 1200) {
-        splits.push({ km, paceSec, hr: hrCnt ? Math.round(hrSum / hrCnt) : 0, elevM: 0 })
+        splits.push({
+          km,
+          paceSec,
+          hr: hrCnt ? Math.round(hrSum / hrCnt) : 0,
+          elevM: Math.round(elevGain),
+        })
       }
       km++
       tStart = timestamps[i]
       hrSum = 0
       hrCnt = 0
+      elevGain = 0
     }
   }
   return splits
@@ -172,8 +197,8 @@ export function buildSplits(route, timestamps, hrs) {
 export function inferType(name, distKm) {
   const n = (name || '').toLowerCase()
   if (/marathon|半马|全马|race|比赛/.test(n)) return 'race'
-  if (/interval|间歇|track/.test(n)) return 'interval'
-  if (/tempo|节奏|threshold/.test(n)) return 'tempo'
+  if (/interval|间歇|track|sprint|冲刺|无氧|速度|fartlek|法特莱克|\d+\s*[x×*]\s*\d+/.test(n)) return 'interval'
+  if (/tempo|节奏|threshold|乳酸阈值|阈值/.test(n)) return 'tempo'
   if (/trail|越野/.test(n)) return 'trail'
   if (distKm >= 15) return 'long'
   return 'easy'
@@ -189,7 +214,10 @@ export function finalize(a) {
     date: a.date,
     name: a.name || '跑步',
     type: a.type || inferType(a.name, distKm),
-    city: a.city && a.city !== '未知' ? a.city : detectCity(route),
+    city:
+      a.city && a.city !== '未知'
+        ? a.city
+        : extractCityFromLocation(a.location) || detectCity(route),
     location: a.location || '',
     distanceKm: Number(distKm.toFixed(2)),
     durationSec: a.durationSec || Math.round(distKm * (a.paceSecPerKm || 340)),
@@ -208,7 +236,7 @@ export function finalize(a) {
       Math.round((a.durationSec || 0) * 0.2),
       Math.round((a.durationSec || 0) * 0.05),
     ],
-    note: a.note || '',
+    ...(a.note ? { note: a.note } : {}),
   }
 }
 

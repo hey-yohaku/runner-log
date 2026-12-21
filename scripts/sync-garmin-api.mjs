@@ -28,7 +28,13 @@ import path from 'node:path'
 import os from 'node:os'
 import zlib from 'node:zlib'
 import { fileURLToPath, pathToFileURL } from 'node:url'
-import { buildSplits, finalize, inferType, parseFitData } from './garmin-common.mjs'
+import {
+  buildSplits,
+  extractCityFromLocation,
+  finalize,
+  inferType,
+  parseFitData,
+} from './garmin-common.mjs'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const OUT = path.resolve(__dirname, '../public/data/activities.json')
@@ -82,7 +88,8 @@ function printHelp() {
 环境变量：
   GARMIN_PERSONAL_API_KEY      个人 API Key
   GARMIN_REGION                账号区域：cn（中国大陆，默认端点 personal.connectapi.garmin.cn）或留空（国际版）
-  GARMIN_PERSONAL_API_BASE_URL 自定义 API 地址（优先级最高）`)
+  GARMIN_PERSONAL_API_BASE_URL 自定义 API 地址（优先级最高）
+  GARMIN_MAX_HR                个人最大心率（默认取历史活动最高心率，兜底 185）`)
 }
 
 function resolveApiKey(args) {
@@ -264,7 +271,7 @@ export function extractFitFromZip(buf) {
 
 /* ---------------- metrics ---------------- */
 export function computeHrZones(records, durationSec, maxHr) {
-  const mhr = maxHr > 0 ? maxHr : 190
+  const mhr = maxHr > 0 ? maxHr : 185
   const thresholds = [0.6, 0.7, 0.8, 0.9].map((p) => mhr * p)
   const totals = [0, 0, 0, 0, 0]
   let any = false
@@ -294,6 +301,19 @@ export function computeHrZones(records, durationSec, maxHr) {
   return totals.map((t) => Math.round(t))
 }
 
+/** 优先使用 Garmin 接口返回的官方心率区间时长（秒） */
+function hrZonesFromItem(item) {
+  const keys = [
+    'hrTimeInZone_1',
+    'hrTimeInZone_2',
+    'hrTimeInZone_3',
+    'hrTimeInZone_4',
+    'hrTimeInZone_5',
+  ]
+  const vals = keys.map((k) => Number(item?.[k]) || 0)
+  return vals.some((v) => v > 0) ? vals.map((v) => Math.round(v)) : null
+}
+
 function toLocalIso(value) {
   if (!value) return new Date().toISOString().slice(0, 19)
   const str = String(value).trim()
@@ -307,7 +327,7 @@ function toLocalIso(value) {
 }
 
 /* ---------------- build activity ---------------- */
-async function buildActivityFromGarmin(item, token) {
+async function buildActivityFromGarmin(item, token, personalMaxHr = 185) {
   const activityId = item.activityId
   let fitData = null
   try {
@@ -328,11 +348,13 @@ async function buildActivityFromGarmin(item, token) {
   const route = []
   const timestamps = []
   const hrs = []
+  const elevs = []
   for (const rec of records) {
     if (rec.position_lat && rec.position_long) {
       route.push([Number(rec.position_lat.toFixed(5)), Number(rec.position_long.toFixed(5))])
       timestamps.push(rec.timestamp)
       hrs.push(rec.heart_rate || 0)
+      elevs.push(Number(rec.enhanced_altitude ?? rec.altitude ?? 0))
     }
   }
 
@@ -348,14 +370,14 @@ async function buildActivityFromGarmin(item, token) {
   const elev = item.elevationGain ?? item.totalAscent ?? s.total_ascent ?? 0
   const calories = item.calories || s.total_calories || 0
   const date = toLocalIso(item.startTimeLocal || item.startTimeGMT || s.start_time)
-  const hrZones = computeHrZones(records, durationSec, maxHr)
+  const hrZones = hrZonesFromItem(item) || computeHrZones(records, durationSec, personalMaxHr)
 
   const raw = {
     id: `garmin-${activityId}`,
     date,
     name,
     type: inferType(name, distanceKm),
-    city: '未知',
+    city: extractCityFromLocation(item.locationName) || '未知',
     location: item.locationName || '',
     distanceKm,
     durationSec,
@@ -366,9 +388,8 @@ async function buildActivityFromGarmin(item, token) {
     elevationGainM: elev,
     calories,
     route,
-    splits: buildSplits(route, timestamps, hrs),
+    splits: buildSplits(route, timestamps, hrs, elevs),
     hrZones,
-    note: '',
   }
   return finalize(raw)
 }
@@ -428,6 +449,12 @@ async function main() {
     else toSync.push(it)
   }
 
+  // 个人最大心率：优先 GARMIN_MAX_HR，其次历史活动最高心率，兜底 185
+  const envMaxHr = Number(process.env.GARMIN_MAX_HR) || 0
+  const personalMaxHr =
+    envMaxHr || Math.max(0, ...items.map((it) => Number(it.maxHR) || 0)) || 185
+  console.log(`个人最大心率（用于心率区间）：${personalMaxHr} bpm`)
+
   console.log(`\n共 ${items.length} 条活动：已有 ${skipped} 条，待同步 ${toSync.length} 条`)
   let ok = 0
   let fail = 0
@@ -435,7 +462,7 @@ async function main() {
     const it = toSync[i]
     const label = `[${i + 1}/${toSync.length}] ${it.startTimeLocal || it.startTimeGMT || ''} ${it.activityName || it.activityId}`
     try {
-      const act = await buildActivityFromGarmin(it, token)
+      const act = await buildActivityFromGarmin(it, token, personalMaxHr)
       byId.set(act.id, act)
       ok++
       console.log(`✓ ${label} → ${act.distanceKm.toFixed(2)} km${act.city !== '未知' ? ` · ${act.city}` : ''}`)

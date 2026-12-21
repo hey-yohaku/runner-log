@@ -126,3 +126,11 @@ npm run deploy   # 构建 + cf deploy --prebuilt
 - Vite 插件：`vite.config.ts` 中的 `cloudflare()`（来自 `@cloudflare/vite-plugin`）
 - GitHub Actions 在同步 Garmin 数据并构建后自动执行 `cf deploy --prebuilt`，需要仓库 Secrets：`CLOUDFLARE_API_TOKEN`（Workers Scripts Write + Workers Routes Write）、`CLOUDFLARE_ACCOUNT_ID`
 - 线上地址：https://run.atgavin.com/
+
+
+### 环境变量
+
+- `GARMIN_PERSONAL_API_KEY`：Garmin Personal API Key（GitHub Secret）
+- `GARMIN_REGION=cn`：使用中国区端点
+- `GARMIN_MAX_HR`（可选）：个人最大心率，用于计算心率区间；默认取历史活动最高心率（兜底 185）
+- 手动修复历史数据：在 Actions 页面运行 **Sync Garmin & Deploy Pages** 时勾选 `force`，会重新下载全部活动的 FIT 文件并重算心率区间、分段爬升等字段
