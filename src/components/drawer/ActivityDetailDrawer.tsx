@@ -24,7 +24,9 @@ function ProfileTooltip({ active, payload }: { active?: boolean; payload?: { pay
   return (
     <div className="rounded-lg border border-line bg-card px-3 py-2 text-[11px] shadow-lg">
       <div className="font-semibold">{p.km}</div>
-      <div className="num mt-1 text-accent-text">心率 {p.hr || '--'} bpm</div>
+      <div className="num mt-1 text-accent-text">
+        心率 {p.hr ? `${p.hr} bpm` : '--'}
+      </div>
       <div className="num mt-0.5 text-muted">爬升 +{p.elev} m</div>
     </div>
   )
@@ -78,8 +80,9 @@ export default function ActivityDetailDrawer({ activity, theme, onClose }: Props
   }, [activity, onClose])
 
   const splits = useMemo(() => activity?.splits ?? [], [activity])
-  const fastest = useMemo(() => (splits.length ? Math.min(...splits.map((s) => s.paceSec)) : 0), [splits])
-  const slowest = useMemo(() => (splits.length ? Math.max(...splits.map((s) => s.paceSec)) : 0), [splits])
+  const validPaces = useMemo(() => splits.map((s) => s.paceSec).filter((p) => p > 0), [splits])
+  const fastest = useMemo(() => (validPaces.length ? Math.min(...validPaces) : 0), [validPaces])
+  const slowest = useMemo(() => (validPaces.length ? Math.max(...validPaces) : 0), [validPaces])
   const profile = useMemo(
     () => splits.map((s) => ({ km: `${s.km}K`, hr: s.hr > 0 ? s.hr : null, elev: s.elevM })),
     [splits],
@@ -105,8 +108,13 @@ export default function ActivityDetailDrawer({ activity, theme, onClose }: Props
     { icon: Route, label: '距离', value: fmtKm(activity.distanceKm, 2), unit: 'km' },
     { icon: Timer, label: '用时', value: fmtDuration(activity.durationSec), unit: '' },
     { icon: Gauge, label: '平均配速', value: fmtPace(activity.paceSecPerKm), unit: '/km' },
-    { icon: Heart, label: '心率', value: activity.avgHr ? `${activity.avgHr}` : '--', unit: activity.maxHr ? `max ${activity.maxHr}` : 'bpm' },
-    { icon: Footprints, label: '平均步频', value: activity.avgCadence ? `${activity.avgCadence}` : '--', unit: 'spm' },
+    {
+      icon: Heart,
+      label: '心率',
+      value: activity.avgHr ? `${activity.avgHr}` : '--',
+      unit: activity.maxHr ? `max ${activity.maxHr}` : activity.avgHr ? 'bpm' : '',
+    },
+    { icon: Footprints, label: '平均步频', value: activity.avgCadence ? `${activity.avgCadence}` : '--', unit: activity.avgCadence ? 'spm' : '' },
     { icon: Mountain, label: '累计爬升', value: `${activity.elevationGainM}`, unit: 'm' },
     { icon: Flame, label: '消耗', value: `${activity.calories}`, unit: 'kcal' },
     { icon: Calendar, label: '出发时间', value: fmtTime(activity.date), unit: weekdayCN(activity.date) },
@@ -197,8 +205,8 @@ export default function ActivityDetailDrawer({ activity, theme, onClose }: Props
             ) : (
               <div className="space-y-1.5">
                 {splits.map((s, i) => {
-                  const isFastest = s.paceSec === fastest
-                  const width = fastest > 0 ? Math.max(35, Math.min(100, (fastest / s.paceSec) * 100)) : 50
+                  const isFastest = fastest > 0 && s.paceSec === fastest
+                  const width = fastest > 0 && s.paceSec > 0 ? Math.max(35, Math.min(100, (fastest / s.paceSec) * 100)) : 35
                   return (
                     <div key={i} className="flex items-center gap-2.5">
                       <span className="num w-9 shrink-0 text-right text-[11px] font-semibold text-muted">{s.km}K</span>

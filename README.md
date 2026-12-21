@@ -11,9 +11,9 @@
 
 ```bash
 npm install
-npm run dev          # 本地开发
-npm run build        # 生产构建 -> dist/
-npm run preview      # 预览构建产物
+npm run dev          # 本地开发（cf dev）
+npm run build        # 生产构建 -> .cloudflare/output/v1/
+npm run deploy       # 构建并部署到 Cloudflare
 ```
 
 ## 导入你的 Garmin 真实数据
@@ -89,7 +89,7 @@ npm run sync:data
 ## 目录结构
 
 ```
-runner/
+runner-log/
 ├── data/raw/                 # 放置 Garmin 导出文件
 ├── public/data/activities.json
 ├── scripts/

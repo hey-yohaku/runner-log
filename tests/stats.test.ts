@@ -46,6 +46,15 @@ test('filterByYearThrough 只保留指定年份截至月/日的活动', () => {
   assert.deepEqual(res.map((a) => a.id), ['cutoff'])
 })
 
+test('filterByYearThrough 在平年遇到 2 月 29 日时钳制到 2 月 28 日', () => {
+  const acts = [
+    makeActivity({ id: 'feb28', date: '2027-02-28T23:59:59' }),
+    makeActivity({ id: 'mar01', date: '2027-03-01T00:00:00' }),
+  ]
+  const res = filterByYearThrough(acts, 2027, 1, 29)
+  assert.deepEqual(res.map((a) => a.id), ['feb28'])
+})
+
 test('weightedMean 按活动时长加权并忽略无效值', () => {
   const acts = [
     makeActivity({ id: 'a', durationSec: 100, avgHr: 150 }),

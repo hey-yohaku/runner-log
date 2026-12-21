@@ -14,7 +14,8 @@ export function filterByYear(activities: Activity[], year: YearFilter): Activity
 
 /** 取某一自然年内截至指定月/日的活动，用于当前年份的 YTD 同期对比 */
 export function filterByYearThrough(activities: Activity[], year: number, month: number, day: number): Activity[] {
-  const cutoff = new Date(year, month, day, 23, 59, 59, 999)
+  const lastDayOfMonth = new Date(year, month + 1, 0).getDate()
+  const cutoff = new Date(year, month, Math.min(day, lastDayOfMonth), 23, 59, 59, 999)
   return activities.filter((a) => {
     const d = parseDate(a.date)
     return d.getFullYear() === year && d <= cutoff
