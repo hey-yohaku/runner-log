@@ -132,5 +132,6 @@ npm run deploy   # 构建 + cf deploy --prebuilt
 
 - `GARMIN_PERSONAL_API_KEY`：Garmin Personal API Key（GitHub Secret）
 - `GARMIN_REGION=cn`：使用中国区端点
-- `GARMIN_MAX_HR`（可选）：个人最大心率，用于计算心率区间；默认取历史活动最高心率（兜底 185）
+- `GARMIN_MAX_HR`（可选）：手动覆盖个人最大心率；默认优先读取 Garmin 账号的 `GET /biometric-service/heartRateZones/v2` 配置（`maxHeartRateUsed` + Z1–Z5 区间边界），失败时回退历史活动最高心率（兜底 185）
 - 手动修复历史数据：在 Actions 页面运行 **Sync Garmin & Deploy Pages** 时勾选 `force`，会重新下载全部活动的 FIT 文件并重算心率区间、分段爬升等字段
+- 修改 Garmin 心率区间/最大心率后，需要触发一次 `force` 同步，才能按新配置重算全部历史活动的心率区间

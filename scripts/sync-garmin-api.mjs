@@ -89,7 +89,7 @@ function printHelp() {
   GARMIN_PERSONAL_API_KEY      个人 API Key
   GARMIN_REGION                账号区域：cn（中国大陆，默认端点 personal.connectapi.garmin.cn）或留空（国际版）
   GARMIN_PERSONAL_API_BASE_URL 自定义 API 地址（优先级最高）
-  GARMIN_MAX_HR                个人最大心率（默认取历史活动最高心率，兜底 185）`)
+  GARMIN_MAX_HR                手动覆盖个人最大心率（默认优先读取 Garmin 账号心率区间配置，再回退历史活动最高心率，兜底 185）`)
 }
 
 function resolveApiKey(args) {
