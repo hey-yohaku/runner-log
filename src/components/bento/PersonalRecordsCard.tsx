@@ -26,6 +26,7 @@ export default function PersonalRecordsCard({ prs, longestStreak, onSelect, allA
         {prs.map((pr) => (
           <button
             key={pr.key}
+            type="button"
             onClick={() => {
               const a = allActivities.find((x) => x.id === pr.activityId)
               if (a) onSelect(a)

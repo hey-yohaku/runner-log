@@ -192,7 +192,7 @@ export default function ActivityTableCard({ activities, onSelect }: Props) {
           <thead>
             <tr>
               <th className="border-b border-line pb-2.5 pl-3 pr-3" aria-sort={ariaSort('date')}>
-                <button className={th} onClick={() => toggleSort('date')}>
+                <button type="button" className={th} onClick={() => toggleSort('date')}>
                   日期 / 时间 <SortIcon k="date" />
                 </button>
               </th>
@@ -200,12 +200,12 @@ export default function ActivityTableCard({ activities, onSelect }: Props) {
                 <span className={th}>活动</span>
               </th>
               <th className="border-b border-line pb-2.5 pr-3 text-right" aria-sort={ariaSort('distanceKm')}>
-                <button className={`${th} ml-auto`} onClick={() => toggleSort('distanceKm')}>
+                <button type="button" className={`${th} ml-auto`} onClick={() => toggleSort('distanceKm')}>
                   距离 <SortIcon k="distanceKm" />
                 </button>
               </th>
               <th className="border-b border-line pb-2.5 pr-3 text-right" aria-sort={ariaSort('paceSecPerKm')}>
-                <button className={`${th} ml-auto`} onClick={() => toggleSort('paceSecPerKm')}>
+                <button type="button" className={`${th} ml-auto`} onClick={() => toggleSort('paceSecPerKm')}>
                   配速 <SortIcon k="paceSecPerKm" />
                 </button>
               </th>

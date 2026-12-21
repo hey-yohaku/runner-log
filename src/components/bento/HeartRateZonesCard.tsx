@@ -59,15 +59,15 @@ export default function HeartRateZonesCard({ activities }: Props) {
         <div>
           <div className="text-[11px] text-muted">平均步频</div>
           <div className="num mt-1 text-lg font-bold leading-none">
-            {avgCadence}
-            <span className="ml-1 text-[11px] font-medium text-muted">spm</span>
+            {avgCadence > 0 ? avgCadence : '--'}
+            {avgCadence > 0 && <span className="ml-1 text-[11px] font-medium text-muted">spm</span>}
           </div>
         </div>
         <div>
           <div className="text-[11px] text-muted">平均心率</div>
           <div className="num mt-1 text-lg font-bold leading-none">
-            {avgHr}
-            <span className="ml-1 text-[11px] font-medium text-muted">bpm</span>
+            {avgHr > 0 ? avgHr : '--'}
+            {avgHr > 0 && <span className="ml-1 text-[11px] font-medium text-muted">bpm</span>}
           </div>
         </div>
         <div className="col-span-2 text-[11px] text-muted" title="仅统计 Z1–Z5 区间内时长，低于 Z1 下界的采样不计入">

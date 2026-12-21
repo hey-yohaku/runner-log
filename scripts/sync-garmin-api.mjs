@@ -119,15 +119,29 @@ function readKeyFile(file) {
 }
 
 /* ---------------- HTTP ---------------- */
+const REQUEST_TIMEOUT_MS = 30_000
+
+function fetchWithTimeout(url, options = {}) {
+  return fetch(url, { ...options, signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS) })
+}
+
 async function obtainToken(apiKey) {
   let res = null
   let text = ''
   for (let attempt = 0; attempt < 5; attempt++) {
-    res = await fetch(`${BASE_URL}${TOKEN_PATH}`, {
-      method: 'POST',
-      headers: { Accept: '*/*', Authorization: `ApiKey ${apiKey}` },
-    })
-    text = await res.text()
+    try {
+      res = await fetchWithTimeout(`${BASE_URL}${TOKEN_PATH}`, {
+        method: 'POST',
+        headers: { Accept: '*/*', Authorization: `ApiKey ${apiKey}` },
+      })
+      text = await res.text()
+    } catch (e) {
+      if (attempt === 4) throw new Error(`获取 access token 网络错误：${e.message}`)
+      const waitMs = 3000 * 2 ** attempt
+      console.warn(`  ! 获取 token 网络错误 (${e.message})，${Math.round(waitMs / 1000)}s 后重试…`)
+      await sleep(waitMs)
+      continue
+    }
     if (res.ok) break
     if (res.status === 429 || res.status >= 500) {
       const waitMs = 3000 * 2 ** attempt
@@ -165,9 +179,19 @@ async function apiRequest(token, apiPath, { accept = 'application/json', binary 
   }
   let lastErr = null
   for (let attempt = 0; attempt < 5; attempt++) {
-    const res = await fetch(url, {
-      headers: { Accept: accept, Authorization: `Bearer ${token}` },
-    })
+    let res
+    try {
+      res = await fetchWithTimeout(url, {
+        headers: { Accept: accept, Authorization: `Bearer ${token}` },
+      })
+    } catch (e) {
+      lastErr = new Error(`请求失败 ${apiPath} 网络错误：${e.message}`)
+      if (attempt === 4) throw lastErr
+      const waitMs = 1500 * 2 ** attempt
+      console.warn(`  ! 请求网络错误 (${e.message})，${Math.round(waitMs / 1000)}s 后重试…`)
+      await sleep(waitMs)
+      continue
+    }
     if (res.ok) {
       if (binary) return Buffer.from(await res.arrayBuffer())
       if (res.status === 204) return null
@@ -340,10 +364,7 @@ export function computeHrZones(records, durationSec, maxHr, customThresholds = n
     }
     totals[z] += dt
   }
-  if (!anyHr) {
-    const d = durationSec || 0
-    return [0.05, 0.25, 0.45, 0.2, 0.05].map((p) => Math.round(d * p))
-  }
+  if (!anyHr) return [0, 0, 0, 0, 0]
   return totals.map((t) => Math.round(t))
 }
 

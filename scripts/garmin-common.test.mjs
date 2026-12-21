@@ -153,3 +153,7 @@ test('normalizeSplitElevation 把分段爬升归一到活动总爬升', () => {
   assert.deepEqual(out.map((x) => x.elevM), [6, 13, 6])
   assert.deepEqual(normalizeSplitElevation(splits, 0).map((x) => x.elevM), [0, 0, 0])
 })
+test('computeHrZones 无心率采样时返回全 0，不伪造分布', () => {
+  const records = [{ timestamp: '2026-01-01T00:00:00Z', heart_rate: 0 }, { timestamp: '2026-01-01T00:00:01Z' }]
+  assert.deepEqual(computeHrZones(records, 3600, 197, [157, 172, 179, 189], 134), [0, 0, 0, 0, 0])
+})

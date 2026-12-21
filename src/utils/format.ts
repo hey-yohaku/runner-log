@@ -8,19 +8,21 @@ export function fmtPace(sec: number | null | undefined): string {
 
 export function fmtDuration(sec: number): string {
   if (!sec || sec <= 0) return '--'
-  const h = Math.floor(sec / 3600)
-  const m = Math.floor((sec % 3600) / 60)
-  const s = Math.round(sec % 60)
+  const total = Math.round(sec)
+  const h = Math.floor(total / 3600)
+  const m = Math.floor((total % 3600) / 60)
+  const s = total % 60
   if (h > 0) return `${h}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`
   return `${m}:${String(s).padStart(2, '0')}`
 }
 
 export function fmtDurationCN(sec: number): string {
-  if (!sec) return '--'
-  const h = Math.floor(sec / 3600)
-  const m = Math.round((sec % 3600) / 60)
+  if (!sec || sec <= 0) return '--'
+  const totalMin = Math.round(sec / 60)
+  const h = Math.floor(totalMin / 60)
+  const m = totalMin % 60
   if (h > 0) return `${h}h ${m}m`
-  return `${m} min`
+  return `${totalMin} min`
 }
 
 export function fmtKm(km: number, digits = 1): string {
