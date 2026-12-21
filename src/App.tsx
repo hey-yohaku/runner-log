@@ -76,7 +76,7 @@ export default function App() {
           <Suspense fallback={<ChartSkeleton className="lg:col-span-5" />}>
             <VolumeChartCard activities={activities} year={year} />
           </Suspense>
-          <Suspense fallback={<ChartSkeleton className="lg:col-span-4" />}>
+          <Suspense fallback={<ChartSkeleton className="md:col-span-6 lg:col-span-4" />}>
             <PaceHrTrendCard activities={activities} year={year} />
           </Suspense>
           <HeartRateZonesCard activities={filtered} />

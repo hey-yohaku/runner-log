@@ -47,6 +47,30 @@ export default function HeatmapCard({ activities, year }: Props) {
 
   const totalDays = weeks.flat().filter((d): d is HeatDay => !!d && d.km > 0).length
 
+  const showTipAt = (el: HTMLElement, day: HeatDay) => {
+    const rect = el.getBoundingClientRect()
+    const half = 84
+    const x = Math.min(Math.max(rect.left + rect.width / 2, half), window.innerWidth - half)
+    const y = Math.max(rect.top - 8, 48)
+    setTip({ x, y, day })
+  }
+
+  useEffect(() => {
+    if (!tip) return
+    const onDown = (e: PointerEvent) => {
+      if (!(e.target as Element).closest('[data-heat-cell]')) setTip(null)
+    }
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setTip(null)
+    }
+    document.addEventListener('pointerdown', onDown)
+    document.addEventListener('keydown', onKey)
+    return () => {
+      document.removeEventListener('pointerdown', onDown)
+      document.removeEventListener('keydown', onKey)
+    }
+  }, [tip])
+
   const stats = useMemo(() => {
     const now = new Date()
     const isCurrentYear = year === now.getFullYear()
@@ -78,7 +102,7 @@ export default function HeatmapCard({ activities, year }: Props) {
   const monthPrefix = stats.isCurrentYear ? '本月' : `${stats.focusMonth + 1}月`
 
   return (
-    <section className="card relative col-span-12 flex flex-col p-5 md:col-span-6">
+    <section className="card relative col-span-12 flex flex-col p-5 lg:col-span-6">
       <div className="mb-4 flex items-center justify-between">
         <div>
           <h2 className="card-title">年度跑步热力图</h2>
@@ -136,13 +160,20 @@ export default function HeatmapCard({ activities, year }: Props) {
                           key={day.date}
                           type="button"
                           tabIndex={-1}
+                          data-heat-cell
                           className="aspect-square w-full rounded-[2px] transition-transform hover:scale-125 hover:ring-1 hover:ring-accent sm:rounded-[3px]"
                           style={{ background: LEVEL_COLORS[lvl], gridColumn: wi + 1, gridRow: di + 1 }}
-                          onMouseEnter={(e) => {
-                            const rect = (e.currentTarget as HTMLElement).getBoundingClientRect()
-                            setTip({ x: rect.left + rect.width / 2, y: rect.top, day })
+                          onPointerEnter={(e) => {
+                            if (e.pointerType === 'mouse') showTipAt(e.currentTarget, day)
                           }}
-                          onMouseLeave={() => setTip(null)}
+                          onPointerLeave={(e) => {
+                            if (e.pointerType === 'mouse') setTip(null)
+                          }}
+                          onClick={(e) => {
+                            e.stopPropagation()
+                            if (tip?.day.date === day.date) setTip(null)
+                            else showTipAt(e.currentTarget, day)
+                          }}
                           aria-label={`${day.date} ${day.km.toFixed(1)} km`}
                         />
                       )
@@ -155,7 +186,7 @@ export default function HeatmapCard({ activities, year }: Props) {
         })}
       </div>
 
-      <div className="mt-4 grid grid-cols-4 gap-px overflow-hidden rounded-xl border border-line bg-line">
+      <div className="mt-4 grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-line bg-line sm:grid-cols-4">
         {[
           { label: `${monthPrefix}跑量`, value: fmtKm(stats.monthKm, 1), unit: 'km' },
           { label: `${monthPrefix}出勤`, value: String(stats.monthCount), unit: '次' },

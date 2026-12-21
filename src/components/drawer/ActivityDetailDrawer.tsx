@@ -12,6 +12,24 @@ interface Props {
   onClose: () => void
 }
 
+interface ProfilePoint {
+  km: string
+  hr: number
+  elev: number
+}
+
+function ProfileTooltip({ active, payload }: { active?: boolean; payload?: { payload: ProfilePoint }[] }) {
+  if (!active || !payload?.length) return null
+  const p = payload[0].payload
+  return (
+    <div className="rounded-lg border border-line bg-card px-3 py-2 text-[11px] shadow-lg">
+      <div className="font-semibold">{p.km}</div>
+      <div className="num mt-1 text-accent">心率 {p.hr || '--'} bpm</div>
+      <div className="num mt-0.5 text-muted">爬升 +{p.elev} m</div>
+    </div>
+  )
+}
+
 export default function ActivityDetailDrawer({ activity, theme, onClose }: Props) {
   const panelRef = useRef<HTMLElement>(null)
   const closeRef = useRef<HTMLButtonElement>(null)
@@ -199,13 +217,13 @@ export default function ActivityDetailDrawer({ activity, theme, onClose }: Props
           {profile.length > 0 && (
             <div className="mt-5">
               <div className="mb-2 flex items-center justify-between">
-                <h3 className="card-label">心率 &amp; 海拔剖面</h3>
+                <h3 className="card-label">心率 &amp; 爬升剖面</h3>
                 <div className="flex items-center gap-3 text-[10px] text-muted">
                   <span className="flex items-center gap-1">
                     <span className="h-0.5 w-3 rounded bg-accent" /> 心率
                   </span>
                   <span className="flex items-center gap-1">
-                    <span className="h-0.5 w-3 rounded bg-fg/40" /> 海拔
+                    <span className="h-0.5 w-3 rounded bg-fg/40" /> 爬升
                   </span>
                 </div>
               </div>
@@ -235,16 +253,7 @@ export default function ActivityDetailDrawer({ activity, theme, onClose }: Props
                       width={40}
                     />
                     <YAxis yAxisId="elev" orientation="right" hide domain={[0, 'dataMax + 5']} />
-                    <Tooltip
-                      contentStyle={{
-                        background: 'var(--bg-card)',
-                        border: '1px solid var(--border)',
-                        borderRadius: 8,
-                        fontSize: 11,
-                        fontFamily: 'DINish',
-                      }}
-                      labelStyle={{ color: 'var(--text-muted)' }}
-                    />
+                    <Tooltip content={<ProfileTooltip />} cursor={{ stroke: 'var(--border-strong)', strokeDasharray: '3 3' }} />
                     <Area yAxisId="elev" isAnimationActive={false} type="monotone" dataKey="elev" stroke="var(--text-muted)" strokeWidth={1.2} fill="var(--bg-subtle)" fillOpacity={0.6} />
                     <Area yAxisId="hr" isAnimationActive={false} type="monotone" dataKey="hr" stroke="var(--accent)" strokeWidth={2} fill="url(#hrFill)" />
                   </AreaChart>

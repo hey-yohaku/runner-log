@@ -17,12 +17,12 @@ export default function LatestRunCard({ activity, onSelect }: Props) {
     )
   }
   return (
-    <section className="card group col-span-12 flex flex-col p-5 transition-colors hover:border-accent md:col-span-6 lg:col-span-3">
+    <section className="card group col-span-12 flex flex-col p-5 transition-colors hover:border-accent focus-within:border-accent md:col-span-6 lg:col-span-3">
       <button
         type="button"
         onClick={() => onSelect(activity)}
         aria-label={`查看最近一次跑步：${activity.name}`}
-        className="flex w-full flex-1 flex-col text-left focus-visible:outline-none"
+        className="flex w-full flex-1 flex-col rounded-lg text-left"
       >
         <div className="flex items-center justify-between">
           <h2 className="card-title">最近一次跑步</h2>

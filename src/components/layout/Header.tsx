@@ -14,7 +14,7 @@ interface Props {
 export default function Header({ years, year, setYear, theme, toggleTheme }: Props) {
   return (
     <header className="sticky top-0 z-40 border-b border-line/80 bg-canvas/65 shadow-[0_1px_0_rgba(255,255,255,0.03)] backdrop-blur-2xl backdrop-saturate-150">
-      <div className="mx-auto flex h-14 max-w-[1440px] items-center justify-between gap-2 px-3 md:gap-3 md:px-6">
+      <div className="mx-auto flex h-14 max-w-[1440px] items-center justify-between gap-2 px-4 md:gap-3 md:px-6">
         <div className="flex shrink-0 items-center gap-2.5">
           <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-fg text-canvas">
             <Activity size={17} strokeWidth={2.4} />

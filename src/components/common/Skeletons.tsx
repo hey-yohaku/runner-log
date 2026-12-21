@@ -29,7 +29,7 @@ export function DashboardSkeleton() {
   return (
     <div className="min-h-screen bg-canvas text-fg" aria-busy="true" aria-label="正在加载跑步数据">
       <header className="sticky top-0 z-40 border-b border-line/80 bg-canvas/65 backdrop-blur-2xl backdrop-saturate-150">
-        <div className="mx-auto flex h-14 max-w-[1440px] items-center justify-between px-3 md:px-6">
+        <div className="mx-auto flex h-14 max-w-[1440px] items-center justify-between px-4 md:px-6">
           <div className="flex items-center gap-2.5">
             <div className="h-8 w-8 animate-pulse rounded-lg bg-subtle" />
             <Bar className="h-3.5 w-16 animate-pulse" />
@@ -68,7 +68,7 @@ export function DashboardSkeleton() {
           <RouteMapSkeleton />
 
           {/* Heatmap + Latest + PR */}
-          <section className="card col-span-12 flex min-h-[300px] flex-col p-5 md:col-span-6" aria-hidden>
+          <section className="card col-span-12 flex min-h-[300px] flex-col p-5 lg:col-span-6" aria-hidden>
             <div className="flex justify-between">
               <div className="space-y-2">
                 <Bar className="h-3 w-28 animate-pulse" />
@@ -85,7 +85,7 @@ export function DashboardSkeleton() {
                 </div>
               ))}
             </div>
-            <div className="mt-4 grid grid-cols-4 gap-px overflow-hidden rounded-xl border border-line bg-line">
+            <div className="mt-4 grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-line bg-line sm:grid-cols-4">
               {[0, 1, 2, 3].map((i) => (
                 <div key={i} className="bg-card px-3 py-2.5">
                   <Bar className="h-2 w-12 animate-pulse" />

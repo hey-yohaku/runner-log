@@ -29,7 +29,7 @@ export default function PaceHrTrendCard({ activities, year }: Props) {
   const data = useMemo(() => monthlyVolume(activities, year).filter((d) => d.paceSec !== null), [activities, year])
 
   return (
-    <section className="card col-span-12 flex flex-col p-5 lg:col-span-4">
+    <section className="card col-span-12 flex flex-col p-5 md:col-span-6 lg:col-span-4">
       <div className="mb-4 flex items-center justify-between">
         <div>
           <h2 className="card-title">配速 &amp; 心率趋势</h2>

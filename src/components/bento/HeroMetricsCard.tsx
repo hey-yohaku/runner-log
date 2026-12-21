@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { TrendingDown, TrendingUp } from 'lucide-react'
 import type { TrendPoint, YearFilter, YearSummary } from '../../types/activity'
 import { fmtDurationCN, fmtInt, fmtKm, fmtPace } from '../../utils/format'
@@ -13,6 +13,22 @@ interface Props {
 export default function HeroMetricsCard({ summary, prevSummary, year, weekly }: Props) {
   const [hoverIdx, setHoverIdx] = useState<number | null>(null)
   const maxWeekly = Math.max(...weekly.map((x) => x.km), 1)
+
+  useEffect(() => {
+    if (hoverIdx === null) return
+    const onDown = (e: PointerEvent) => {
+      if (!(e.target as Element).closest('[data-week-bar]')) setHoverIdx(null)
+    }
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setHoverIdx(null)
+    }
+    document.addEventListener('pointerdown', onDown)
+    document.addEventListener('keydown', onKey)
+    return () => {
+      document.removeEventListener('pointerdown', onDown)
+      document.removeEventListener('keydown', onKey)
+    }
+  }, [hoverIdx])
   const delta = prevSummary && prevSummary.count >= 20 && prevSummary.totalKm > 0 ? ((summary.totalKm - prevSummary.totalKm) / prevSummary.totalKm) * 100 : null
 
   const subs = [
@@ -55,11 +71,24 @@ export default function HeroMetricsCard({ summary, prevSummary, year, weekly }: 
             const h = Math.max(6, (w.km / maxWeekly) * 100)
             const active = hoverIdx === i || (hoverIdx === null && i === weekly.length - 1)
             return (
-              <div
+              <button
                 key={i}
+                type="button"
+                data-week-bar
+                aria-label={`${w.label} ${w.km} km`}
                 className="relative flex h-full flex-1 items-end"
-                onMouseEnter={() => setHoverIdx(i)}
-                onMouseLeave={() => setHoverIdx(null)}
+                onPointerEnter={(e) => {
+                  if (e.pointerType === 'mouse') setHoverIdx(i)
+                }}
+                onPointerLeave={(e) => {
+                  if (e.pointerType === 'mouse') setHoverIdx(null)
+                }}
+                onFocus={() => setHoverIdx(i)}
+                onBlur={() => setHoverIdx(null)}
+                onClick={(e) => {
+                  e.stopPropagation()
+                  setHoverIdx((cur) => (cur === i ? null : i))
+                }}
               >
                 <div
                   className={`w-full rounded-[3px] transition-colors ${active ? 'bg-accent' : 'bg-[var(--heat-3)]'}`}
@@ -71,7 +100,7 @@ export default function HeroMetricsCard({ summary, prevSummary, year, weekly }: 
                     <div className="num mt-0.5 font-semibold text-fg">{w.km} km</div>
                   </div>
                 )}
-              </div>
+              </button>
             )
           })}
         </div>
