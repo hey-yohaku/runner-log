@@ -278,19 +278,13 @@ export function finalize(a) {
     durationSec: a.durationSec || Math.round(distKm * (a.paceSecPerKm || 340)),
     paceSecPerKm: a.paceSecPerKm || Math.round((a.durationSec || 0) / Math.max(distKm, 0.01)),
     avgHr: Math.round(avgHr),
-    maxHr: Math.round(a.maxHr || avgHr + 18),
-    avgCadence: Math.round(a.avgCadence || 174),
+    maxHr: Math.round(a.maxHr || 0),
+    avgCadence: Math.round(a.avgCadence || 0),
     elevationGainM,
     calories: Math.round(a.calories || distKm * 65),
     route,
     splits,
-    hrZones: a.hrZones || [
-      Math.round((a.durationSec || 0) * 0.05),
-      Math.round((a.durationSec || 0) * 0.25),
-      Math.round((a.durationSec || 0) * 0.45),
-      Math.round((a.durationSec || 0) * 0.2),
-      Math.round((a.durationSec || 0) * 0.05),
-    ],
+    hrZones: a.hrZones || [0, 0, 0, 0, 0],
     ...(a.note ? { note: a.note } : {}),
   }
 }

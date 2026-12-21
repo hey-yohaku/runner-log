@@ -228,7 +228,7 @@ export function computePRs(activities: Activity[]): PRItem[] {
     ['half', '半程马拉松', 21.0975],
     ['full', '全程马拉松', 42.195],
   ] as const) {
-    const eligible = activities.filter((a) => a.distanceKm >= dist * 0.97)
+    const eligible = activities.filter((a) => a.distanceKm >= dist * 0.97 && a.paceSecPerKm > 0)
     if (!eligible.length) continue
     const best = eligible.reduce((m, a) => (a.paceSecPerKm < m.paceSecPerKm ? a : m))
     const timeSec = Math.round(best.paceSecPerKm * dist)
@@ -278,6 +278,3 @@ export function hrZonesTotal(activities: Activity[]): number[] {
   return totals
 }
 
-export function paceHrMonthly(activities: Activity[], year: YearFilter): TrendPoint[] {
-  return monthlyVolume(activities, year)
-}

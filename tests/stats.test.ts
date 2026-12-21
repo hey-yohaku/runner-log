@@ -111,6 +111,17 @@ test('computePRs 不会把中间缺公里的分段拼成 5K', () => {
   assert.equal(prs.find((p) => p.key === '5k'), undefined)
 })
 
+test('computePRs 半马/全马忽略缺少配速（paceSecPerKm=0）的记录', () => {
+  const acts = [
+    makeActivity({ id: 'broken', date: '2025-03-01T07:00:00', distanceKm: 21.5, paceSecPerKm: 0, durationSec: 0 }),
+    makeActivity({ id: 'valid', date: '2025-04-01T07:00:00', distanceKm: 21.5, paceSecPerKm: 300 }),
+  ]
+  const prs = computePRs(acts)
+  assert.equal(prs.find((p) => p.key === 'half')?.activityId, 'valid')
+  const onlyBroken = computePRs([acts[0]])
+  assert.equal(onlyBroken.find((p) => p.key === 'half'), undefined)
+})
+
 test('longestStreak 统计连续跑步天数', () => {
   const acts = [
     makeActivity({ id: '1', date: '2025-01-01T07:00:00' }),

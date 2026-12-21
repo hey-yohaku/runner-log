@@ -33,6 +33,7 @@ export default function Header({ years, year, setYear, theme, toggleTheme }: Pro
             menuClassName="font-mono"
           />
           <button
+            type="button"
             onClick={toggleTheme}
             aria-label={theme === 'dark' ? '切换到浅色主题' : '切换到深色主题'}
             title={theme === 'dark' ? '切换到浅色主题' : '切换到深色主题'}

@@ -157,3 +157,17 @@ test('computeHrZones 无心率采样时返回全 0，不伪造分布', () => {
   const records = [{ timestamp: '2026-01-01T00:00:00Z', heart_rate: 0 }, { timestamp: '2026-01-01T00:00:01Z' }]
   assert.deepEqual(computeHrZones(records, 3600, 197, [157, 172, 179, 189], 134), [0, 0, 0, 0, 0])
 })
+
+test('finalize 缺失字段时留 0 / 全 0 区间，不伪造数据', () => {
+  const a = finalize({
+    date: '2026-12-20T13:59:41',
+    name: '测试跑',
+    city: '运城',
+    distanceKm: 5,
+    durationSec: 1500,
+  })
+  assert.equal(a.avgHr, 0)
+  assert.equal(a.maxHr, 0)
+  assert.equal(a.avgCadence, 0)
+  assert.deepEqual(a.hrZones, [0, 0, 0, 0, 0])
+})
