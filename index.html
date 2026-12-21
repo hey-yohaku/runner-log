@@ -2,27 +2,48 @@
 <html lang="zh-CN">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/site.webmanifest" />
+    <link rel="canonical" href="https://run.atgavin.com/" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="description" content="基于 Garmin Connect 数据生成的个人跑步数据年鉴：累计跑量、年度热力图、路线地图、个人纪录、配速心率趋势与完整跑步日志。" />
+    <meta name="description" content="Gavin 的个人跑步数据日志（Runlog）：同步 Garmin 真实跑步记录，呈现累计跑量、年度热力图、城市路线地图、个人纪录、心率区间与配速趋势。" />
+    <meta name="author" content="Gavin" />
+    <meta name="robots" content="index, follow" />
     <meta name="theme-color" content="#090a0c" />
-    <meta property="og:site_name" content="Runner" />
+    <meta property="og:site_name" content="Runlog" />
     <meta property="og:locale" content="zh_CN" />
-    <meta property="og:title" content="Runner · 跑步数据年鉴" />
-    <meta property="og:description" content="基于 Garmin Connect 数据生成的个人跑步数据年鉴：累计跑量、年度热力图、路线地图、个人纪录、配速心率趋势与完整跑步日志。" />
+    <meta property="og:title" content="Runlog · Gavin 的跑步日志" />
+    <meta property="og:description" content="同步 Garmin 真实跑步记录，呈现累计跑量、年度热力图、城市路线地图、个人纪录、心率区间与配速趋势。" />
     <meta property="og:type" content="website" />
     <meta property="og:url" content="https://run.atgavin.com/" />
     <meta property="og:image" content="https://run.atgavin.com/og.png" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
-    <meta property="og:image:alt" content="Runner · 跑步数据年鉴" />
+    <meta property="og:image:alt" content="Runlog · Gavin 的跑步日志" />
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content="Runner · 跑步数据年鉴" />
-    <meta name="twitter:description" content="基于 Garmin Connect 数据生成的个人跑步数据年鉴：累计跑量、年度热力图、路线地图、个人纪录、配速心率趋势与完整跑步日志。" />
+    <meta name="twitter:title" content="Runlog · Gavin 的跑步日志" />
+    <meta name="twitter:description" content="同步 Garmin 真实跑步记录，呈现累计跑量、年度热力图、城市路线地图、个人纪录、心率区间与配速趋势。" />
     <meta name="twitter:image" content="https://run.atgavin.com/og.png" />
     <link rel="preconnect" href="https://basemaps.cartocdn.com" crossorigin />
     <link rel="preconnect" href="https://tiles.basemaps.cartocdn.com" crossorigin />
-    <title>Runner · 跑步数据年鉴</title>
+    <title>Runlog · Gavin 的跑步日志</title>
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "WebSite",
+        "name": "Runlog",
+        "alternateName": "Runlog · Gavin 的跑步日志",
+        "url": "https://run.atgavin.com/",
+        "inLanguage": "zh-CN",
+        "description": "Gavin 的个人跑步数据日志：同步 Garmin 真实跑步记录，呈现累计跑量、年度热力图、城市路线地图、个人纪录、心率区间与配速趋势。",
+        "author": {
+          "@type": "Person",
+          "name": "Gavin",
+          "url": "https://run.atgavin.com/"
+        }
+      }
+    </script>
     <script>
       ;(function () {
         try {
@@ -40,6 +61,12 @@
   </head>
   <body>
     <div id="root"></div>
+    <noscript>
+      <main style="max-width:680px;margin:64px auto;padding:0 24px;font-family:sans-serif;line-height:1.6;">
+        <h1>Runlog · Gavin 的跑步日志</h1>
+        <p>基于 Garmin Connect 真实数据构建的个人跑步日志，包含累计跑量、年度热力图、城市路线地图、个人纪录、心率区间与完整跑步活动记录。请启用 JavaScript 查看交互式数据看板。</p>
+      </main>
+    </noscript>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

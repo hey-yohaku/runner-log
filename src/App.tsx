@@ -68,6 +68,7 @@ export default function App() {
       <Header years={years} year={year} setYear={setYear} theme={theme} toggleTheme={toggleTheme} />
 
       <main className="mx-auto max-w-[1440px] px-4 py-5 md:px-6 md:py-6">
+        <h1 className="sr-only">Runlog · Gavin 的跑步日志</h1>
         <div className="grid grid-cols-12 gap-4">
           <HeroMetricsCard summary={summary} prevSummary={prevSummary} year={year} weekly={recentWeeks} />
           <Suspense fallback={<RouteMapSkeleton />}>
